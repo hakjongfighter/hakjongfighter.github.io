@@ -44,14 +44,14 @@
 | 34_relief_sigh.png | 안도의 한숨 | 시험 끝, 해결, 안심 | |
 | 35_interview_answer.png | 의자에 앉아 답변 | 면접 준비, 면접 질문 | |
 | 36_tie_prep.png | 넥타이 매며 긴장 | 면접 전날, 준비물 | |
-| 37_grading_test.png | 시험지에 동그라미 채점 | 내신 결과, 오답 정리 | |
+| 37_grading_test.png | 시험지에 동그라미 채점 | 내신 결과, 오답 정리 | grades-in-hakjong |
 | 38_report_card_shock.png | 성적표 보고 충격 | 성적 하락, 성적표 읽는 법 | |
 | 39_acceptance_cheer.png | 노트북 합격 화면에 환호 | 합격 발표, 합격 후기 | |
 | 40_comfort_pat.png | 풀 죽은 학생 어깨 토닥임 | 위로, 고민 상담 | |
 | 41_laptop_apply.png | 노트북으로 원서 작성 | 원서 접수, 온라인 지원 | |
-| 42_calendar_dday.png | 달력의 D-day를 가리키며 다짐 | 원서 마감, 시험 일정, D-day | |
+| 42_calendar_dday.png | 달력의 D-day를 가리키며 다짐 | 원서 마감, 시험 일정, D-day | school-recommendation |
 | 43_record_folder.png | 책(기록)을 펼쳐 봄 | 학생부 읽기, 기록 점검 | |
-| 44_magnifier_analysis.png | 돋보기로 문서 분석 | 학생부 분석, 모집요강 읽기 | |
+| 44_magnifier_analysis.png | 돋보기로 문서 분석 | 학생부 분석, 모집요강 읽기 | one-news-many-questions |
 | 45_course_checklist.png | 클립보드 체크리스트 | 과목 선택, 수강 신청 | |
 | 46_writing_report.png | 책상에서 보고서 작성 | 탐구보고서, 세특, 수행평가 | |
 | 47_parent_consult.png | 학부모와 상담 | 학부모 안내, 상담 | |
