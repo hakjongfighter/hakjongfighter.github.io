@@ -49,7 +49,7 @@
 | 39_acceptance_cheer.png | 노트북 합격 화면에 환호 | 합격 발표, 합격 후기 | |
 | 40_comfort_pat.png | 풀 죽은 학생 어깨 토닥임 | 위로, 고민 상담 | |
 | 41_laptop_apply.png | 노트북으로 원서 작성 | 원서 접수, 온라인 지원 | |
-| 42_calendar_dday.png | 달력의 D-day를 가리키며 다짐 | 원서 마감, 시험 일정, D-day | school-recommendation |
+| 42_calendar_dday.png | 달력의 D-day를 가리키며 다짐 | 원서 마감, 시험 일정, D-day | |
 | 43_record_folder.png | 책(기록)을 펼쳐 봄 | 학생부 읽기, 기록 점검 | |
 | 44_magnifier_analysis.png | 돋보기로 문서 분석 | 학생부 분석, 모집요강 읽기 | one-news-many-questions |
 | 45_course_checklist.png | 클립보드 체크리스트 | 과목 선택, 수강 신청 | |
