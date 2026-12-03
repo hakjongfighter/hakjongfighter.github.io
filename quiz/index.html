@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>영단어 스피드퀴즈 | 학종파이터</title>
+<meta name="description" content="고등 필수 영단어 20문제, 4지선다 스피드퀴즈. 빨리 맞힐수록 순위가 올라가요.">
+<link rel="canonical" href="https://hakjongfighter.com/quiz/">
+<link rel="icon" type="image/png" href="/images/favicon.png">
+<meta property="og:title" content="영단어 20문제, 누가 제일 빠를까? | 학종파이터">
+<meta property="og:description" content="고등 필수 영단어 스피드퀴즈 · 우수 기록 말랑이 증정">
+<meta property="og:url" content="https://hakjongfighter.com/quiz/">
+<meta property="og:type" content="website">
+<script defer src="/assets/hf-track.js"></script>
+<style>
+  :root{
+    --bg:#0f1a3a; --card:#ffffff; --ink:#14213d; --muted:#6b7280;
+    --accent:#ffcc29; --accent2:#ff5a5f; --ok:#22c55e; --bad:#ef4444;
+    --line:#e5e7eb;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  html{background:var(--bg)}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+    background:radial-gradient(circle at 20% 0%,#1f3a8a 0%,var(--bg) 55%);
+    color:var(--ink); display:flex; justify-content:center; min-height:100%;
+  }
+  .wrap{width:100%;max-width:440px;padding:20px 16px 32px;display:flex;flex-direction:column;gap:14px}
+  .brand{display:flex;align-items:center;justify-content:space-between;color:#fff}
+  .brand b{font-size:15px;letter-spacing:.5px}
+  .brand span{font-size:12px;opacity:.7}
+  .card{background:var(--card);border-radius:20px;padding:22px 18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  h1{margin:0 0 6px;font-size:26px;line-height:1.25}
+  h1 em{font-style:normal;background:linear-gradient(transparent 60%,var(--accent) 60%)}
+  .sub{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.5}
+  .rules{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px;font-size:14px}
+  .rules li{background:#f5f7fb;border-radius:12px;padding:10px 12px}
+  input[type=text]{width:100%;font-size:17px;padding:14px;border:2px solid var(--line);border-radius:14px;outline:none}
+  input[type=text]:focus{border-color:var(--ink)}
+  .btn{width:100%;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:800;cursor:pointer;
+       background:var(--ink);color:#fff;margin-top:12px}
+  .btn.yellow{background:var(--accent);color:var(--ink)}
+  .btn.ghost{background:#eef1f7;color:var(--ink)}
+  .btn:active{transform:scale(.98)}
+  .hidden{display:none!important}
+
+  /* 게임 화면 */
+  .hud{display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700}
+  .timer{font-variant-numeric:tabular-nums;font-size:22px;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:12px}
+  .bar{height:8px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+  .qnum{font-size:13px;color:var(--muted);font-weight:700}
+  .word{font-size:38px;font-weight:900;margin:8px 0 4px;word-break:break-word}
+  .hint{font-size:13px;color:var(--muted);margin-bottom:16px}
+  .opts{display:grid;gap:10px}
+  .opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;border:2px solid var(--line);background:#fff;
+       border-radius:14px;padding:14px;font-size:16px;font-weight:600;color:var(--ink);cursor:pointer}
+  .opt .n{flex:0 0 28px;height:28px;border-radius:50%;background:#eef1f7;display:grid;place-items:center;font-weight:800;font-size:14px}
+  .opt.ok{border-color:var(--ok);background:#ecfdf3}
+  .opt.ok .n{background:var(--ok);color:#fff}
+  .opt.bad{border-color:var(--bad);background:#fef2f2}
+  .opt.bad .n{background:var(--bad);color:#fff}
+  .opt:disabled{cursor:default}
+  .penalty{color:var(--accent2);font-weight:800;font-size:14px;height:18px;margin-top:10px;text-align:center}
+
+  /* 결과/순위 */
+  .result-big{font-size:44px;font-weight:900;margin:4px 0}
+  .result-row{display:flex;gap:10px;margin:10px 0 4px}
+  .stat{flex:1;background:#f5f7fb;border-radius:14px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:22px}
+  .stat span{font-size:12px;color:var(--muted)}
+  .myrank{text-align:center;font-weight:800;margin:12px 0 0;font-size:16px}
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:18px 0 6px}
+  .pod{flex:0 1 32%;text-align:center;min-width:0}
+  .pod .name{font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pod .time{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .pod .block{border-radius:12px 12px 0 0;color:var(--ink);font-weight:900;font-size:22px;display:grid;place-items:center}
+  .p1 .block{height:96px;background:var(--accent)}
+  .p2 .block{height:72px;background:#d7dde8}
+  .p3 .block{height:56px;background:#f3c9a0}
+  .board-title{display:flex;justify-content:space-between;align-items:center}
+  .board-title h2{margin:0;font-size:18px}
+  .badge{font-size:11px;padding:4px 8px;border-radius:99px;background:#eef1f7;color:var(--muted);font-weight:700}
+  .empty{color:var(--muted);text-align:center;font-size:14px;padding:16px 0}
+  .review{margin-top:10px;font-size:14px}
+  .review summary{cursor:pointer;font-weight:700}
+  .review ul{padding-left:18px;margin:8px 0 0;line-height:1.7}
+  .foot{color:rgba(255,255,255,.6);font-size:12px;text-align:center}
+  .prize-banner{background:#fff7d6;border:2px dashed var(--accent);border-radius:14px;padding:12px;font-size:14px;margin-bottom:16px;line-height:1.5}
+  .prize-banner b{color:#b45309}
+  #prize h2{margin:0 0 6px;font-size:20px}
+  .consent{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:13px;line-height:1.6}
+  .consent label{display:flex;gap:8px;align-items:flex-start;font-weight:700;font-size:14px;cursor:pointer}
+  .consent input{width:20px;height:20px;flex:0 0 20px;margin-top:1px}
+  .consent .lt{flex:1;min-width:0}
+  .consent .detail{color:var(--muted);margin:6px 0 0 28px}
+  .tag{font-size:11px;padding:2px 6px;border-radius:6px;margin-left:auto;flex:0 0 auto;align-self:flex-start;white-space:nowrap}
+  .tag.treq{background:#fee2e2;color:#b91c1c}
+  .tag.topt{background:#e0e7ff;color:#3730a3}
+  .msg{font-size:14px;font-weight:700;text-align:center;margin-top:10px;min-height:20px}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .shake{animation:shake .25s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><b>✏️ 학종파이터</b><span>고등 영단어 스피드퀴즈</span></div>
+
+  <!-- 시작 화면 -->
+  <section id="start" class="card">
+    <h1>영단어 20문제,<br><em>누가 제일 빠를까?</em></h1>
+    <p class="sub">고등학교 필수 영단어 20개의 뜻을 4지선다로 맞혀 보세요. 빨리 다 맞힐수록 순위가 올라가요.</p>
+    <div class="prize-banner">🎁 <b><span class="prizeSec">40</span>초 이내</b>로 20문제를 끝낸 학생에게 <b>말랑이</b>를 드려요!<br>
+      <small>경품 발송을 위해 휴대전화번호를 받으며, 광고·홍보 연락은 따로 동의한 분께만 보냅니다.</small></div>
+    <ul class="rules">
+      <li>⏱ 시작과 동시에 시간이 흘러요</li>
+      <li>❌ 틀리면 <b>+3초</b> 벌점, 맞을 때까지 다시 고르기</li>
+      <li>🏆 걸린 시간이 짧은 순서로 1·2·3위 공개</li>
+    </ul>
+    <input id="nick" type="text" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off">
+    <button id="go" class="btn yellow">시작하기</button>
+    <button id="seeBoard" class="btn ghost">순위 먼저 보기</button>
+  </section>
+
+  <!-- 게임 화면 -->
+  <section id="game" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+    <div class="hud"><span id="prog">1 / 20</span><span class="timer" id="timer">0.0초</span></div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="card" id="qcard">
+      <div class="qnum" id="qnum">Q1</div>
+      <div class="word" id="word">word</div>
+      <div class="hint">알맞은 뜻을 고르세요</div>
+      <div class="opts" id="opts"></div>
+      <div class="penalty" id="penalty"></div>
+    </div>
+  </section>
+
+  <!-- 결과 화면 -->
+  <section id="result" class="card hidden">
+    <div class="qnum">내 기록</div>
+    <div class="result-big" id="rTime">0.0초</div>
+    <div class="result-row">
+      <div class="stat"><b id="rFirst">0</b><span>한 번에 맞힘</span></div>
+      <div class="stat"><b id="rWrong">0</b><span>오답(+3초)</span></div>
+    </div>
+    <div class="myrank" id="rRank"></div>
+    <details class="review" id="reviewBox">
+      <summary>틀린 단어 다시 보기</summary>
+      <ul id="reviewList"></ul>
+    </details>
+  </section>
+
+  <!-- 경품 신청 -->
+  <section id="prize" class="card hidden">
+    <h2>🎁 말랑이 당첨 기록이에요!</h2>
+    <p class="sub" style="margin-bottom:8px">휴대전화번호를 남기면 경품 발송 안내를 드려요.</p>
+    <input id="phone" type="text" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="tel">
+
+    <div class="consent">
+      <label><input type="checkbox" id="cAge"> <span class="lt">만 14세 이상입니다</span><span class="tag treq">필수</span></label>
+      <div class="detail">만 14세 미만은 법정대리인 동의가 필요해 이 페이지에서 신청할 수 없어요.</div>
+    </div>
+
+    <div class="consent">
+      <label><input type="checkbox" id="cPrize"> <span class="lt">경품 발송을 위한 개인정보 수집·이용 동의</span><span class="tag treq">필수</span></label>
+      <div class="detail">
+        · 수집 항목: 닉네임, 휴대전화번호, 퀴즈 기록<br>
+        · 이용 목적: 당첨 확인 및 말랑이 발송 연락<br>
+        · 보유 기간: 경품 발송 후 30일 뒤 자동 삭제 (미발송 시 180일)<br>
+        · 동의를 거부할 수 있으며, 거부하면 경품을 받을 수 없어요.
+      </div>
+    </div>
+
+    <div class="consent">
+      <label><input type="checkbox" id="cAd"> <span class="lt">광고·홍보 목적 연락 수신 동의</span><span class="tag topt">선택</span></label>
+      <div class="detail">
+        · 수집 항목: 휴대전화번호<br>
+        · 이용 목적: 학종파이터 입시정보·이벤트·서비스 안내 (문자·전화)<br>
+        · 보유 기간: 동의 철회 시까지 (언제든 철회 가능)<br>
+        · 동의하지 않아도 경품은 똑같이 받을 수 있어요.
+      </div>
+    </div>
+
+    <button id="prizeSubmit" class="btn yellow">경품 신청하기</button>
+    <div class="msg" id="prizeMsg"></div>
+    <div class="detail" style="font-size:12px;color:var(--muted);margin-top:8px">개인정보 처리자: 강남에듀플랜(학종파이터) · 문의·동의 철회: <a href="tel:024594945">02-459-4945</a> · <a href="/privacy/" target="_blank">개인정보처리방침</a></div>
+  </section>
+
+  <!-- 순위 -->
+  <section id="board" class="card hidden">
+    <div class="board-title"><h2>🏆 명예의 전당</h2><span class="badge" id="boardMode">이 기기 기록</span></div>
+    <div class="podium" id="podium"></div>
+    <div class="empty hidden" id="boardEmpty">아직 기록이 없어요. 첫 1위에 도전!</div>
+    <button id="retry" class="btn yellow">다시 도전</button>
+  </section>
+
+  <div class="foot"><a href="/" style="color:inherit">학종파이터</a> · <a href="/privacy/" style="color:inherit">개인정보처리방침</a></div>
+</div>
+
+<script>
+/* ===== 설정 =====
+   전체 순위(모든 참가자 공유)를 쓰려면 아래에 Google Apps Script 웹앱 주소를 넣습니다.
+   비워 두면 이 기기(브라우저)에 저장된 기록으로 순위를 보여 줍니다. */
+const SCORE_API = "https://hakjongfighter-blog-api.avecvalse.workers.dev";
+const PENALTY = 3; // 오답 벌점(초)
+let PRIZE_SEC = 40; // 서버 설정(QUIZ_PRIZE_SEC)을 받아 바뀜
+
+const WORDS = [
+  ["abandon","버리다, 포기하다"],["acquire","얻다, 습득하다"],["adequate","충분한, 적절한"],
+  ["anticipate","예상하다, 기대하다"],["consequence","결과, 영향"],["contemporary","현대의, 동시대의"],
+  ["deliberate","의도적인, 신중한"],["diminish","줄어들다, 감소시키다"],["eliminate","제거하다, 없애다"],
+  ["enhance","향상시키다, 높이다"],["evident","분명한, 명백한"],["inevitable","피할 수 없는, 불가피한"],
+  ["obscure","모호한, 잘 알려지지 않은"],["perceive","인지하다, 지각하다"],["prohibit","금지하다"],
+  ["reluctant","꺼리는, 마지못한"],["sustain","유지하다, 지속시키다"],["substitute","대체하다, 대신하다"],
+  ["vulnerable","취약한, 연약한"],["compensate","보상하다, 보충하다"]
+];
+
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+
+let qs=[], qi=0, startT=0, penalty=0, wrongTotal=0, firstTry=0, triedWrong=false, tick=null, nick="", missed=new Set();
+
+function show(...ids){ ["start","game","result","prize","board"].forEach(s=>$(s).classList.toggle("hidden",!ids.includes(s))); }
+function elapsed(){ return (performance.now()-startT)/1000 + penalty; }
+
+function startGame(){
+  nick = $("nick").value.trim().replace(/\s+/g," ").slice(0,10);
+  if(!nick){ $("nick").focus(); $("nick").classList.add("shake"); setTimeout(()=>$("nick").classList.remove("shake"),300); return; }
+  try{ localStorage.setItem("hf_nick",nick); }catch(e){}
+  qs = shuffle(WORDS).map(([w,m])=>{
+    const wrong = shuffle(WORDS.filter(x=>x[1]!==m)).slice(0,3).map(x=>x[1]);
+    return {w, m, opts: shuffle([m,...wrong])};
+  });
+  qi=0; penalty=0; wrongTotal=0; firstTry=0; missed=new Set();
+  show("game");
+  startT = performance.now();
+  clearInterval(tick);
+  tick = setInterval(()=>{ $("timer").textContent = elapsed().toFixed(1)+"초"; }, 100);
+  renderQ();
+}
+
+function renderQ(){
+  const q = qs[qi]; triedWrong=false;
+  $("prog").textContent = (qi+1)+" / "+qs.length;
+  $("barFill").style.width = (qi/qs.length*100)+"%";
+  $("qnum").textContent = "Q"+(qi+1);
+  $("word").textContent = q.w;
+  $("penalty").textContent = "";
+  const box = $("opts"); box.innerHTML="";
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement("button"); b.className="opt";
+    const n=document.createElement("span"); n.className="n"; n.textContent=i+1;
+    const t=document.createElement("span"); t.textContent=o;
+    b.append(n,t);
+    b.onclick=()=>answer(b,o);
+    box.appendChild(b);
+  });
+}
+
+function answer(btn,o){
+  const q=qs[qi];
+  if(o===q.m){
+    btn.classList.add("ok");
+    if(!triedWrong) firstTry++;
+    [...$("opts").children].forEach(b=>b.disabled=true);
+    setTimeout(()=>{ qi++; qi<qs.length ? renderQ() : finish(); }, 220);
+  }else{
+    if(btn.classList.contains("bad")) return;
+    btn.classList.add("bad"); btn.disabled=true;
+    triedWrong=true; penalty+=PENALTY; wrongTotal++; missed.add(q.w+" — "+q.m);
+    $("penalty").textContent="+"+PENALTY+"초!";
+    $("qcard").classList.remove("shake"); void $("qcard").offsetWidth; $("qcard").classList.add("shake");
+  }
+}
+
+async function finish(){
+  clearInterval(tick);
+  const t = Math.round(elapsed()*10)/10;
+  $("barFill").style.width="100%";
+  $("rTime").textContent = t.toFixed(1)+"초";
+  $("rFirst").textContent = firstTry;
+  $("rWrong").textContent = wrongTotal;
+  const list=$("reviewList"); list.innerHTML="";
+  missed.forEach(s=>{ const li=document.createElement("li"); li.textContent=s; list.appendChild(li); });
+  $("reviewBox").classList.toggle("hidden", missed.size===0);
+  lastTime = t;
+  show("result","board");
+  $("rRank").textContent="순위 계산 중…";
+  const rank = await saveScore({name:nick, time:t});
+  if(t <= PRIZE_SEC){ show("result","prize","board"); $("prizeMsg").textContent=""; $("prizeSubmit").disabled=false; }
+  $("rRank").textContent = rank ? (rank<=3 ? "🎉 "+rank+"위! 명예의 전당에 올랐어요" : "현재 "+rank+"위 · 3위 안에 도전해 보세요") : "";
+  renderBoard();
+}
+
+/* ===== 기록 저장·불러오기 ===== */
+function localAll(){ try{ return JSON.parse(localStorage.getItem("hf_scores")||"[]"); }catch(e){ return []; } }
+function localSave(arr){ try{ localStorage.setItem("hf_scores", JSON.stringify(arr.slice(0,100))); }catch(e){} }
+const byTime = (a,b)=>a.time-b.time;
+
+async function saveScore(rec){
+  if(SCORE_API){
+    try{
+      const r = await fetch(SCORE_API+"/api/quiz/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)});
+      const j = await r.json();
+      if(j.prize_sec) setPrizeSec(j.prize_sec);
+      if(j.rank){ remoteTop = j.top||null; return j.rank; }
+    }catch(e){ /* 실패하면 이 기기에 저장 */ }
+  }
+  const all = localAll().concat([{...rec, at:Date.now()}]).sort(byTime);
+  localSave(all);
+  return all.findIndex(x=>x.name===rec.name && x.time===rec.time)+1;
+}
+
+async function loadTop(){
+  if(SCORE_API){
+    if(remoteTop){ const t=remoteTop; remoteTop=null; $("boardMode").textContent="전체 참가자"; return t; }
+    try{ const r=await fetch(SCORE_API+"/api/quiz/top"); const j=await r.json(); if(j.prize_sec) setPrizeSec(j.prize_sec); $("boardMode").textContent="전체 참가자"; return j.top||[]; }
+    catch(e){}
+  }
+  $("boardMode").textContent="이 기기 기록";
+  return localAll().sort(byTime).slice(0,3);
+}
+
+async function renderBoard(){
+  const top = await loadTop();
+  const pod=$("podium"); pod.innerHTML="";
+  $("boardEmpty").classList.toggle("hidden", top.length>0);
+  [1,0,2].forEach(i=>{
+    const r=top[i]; if(!r) return;
+    const d=document.createElement("div"); d.className="pod p"+(i+1);
+    const n=document.createElement("div"); n.className="name"; n.textContent=String(r.name);
+    const t=document.createElement("div"); t.className="time"; t.textContent=Number(r.time).toFixed(1)+"초";
+    const b=document.createElement("div"); b.className="block"; b.textContent=(i+1);
+    d.append(n,t,b); pod.appendChild(d);
+  });
+}
+
+/* ===== 경품 신청 ===== */
+let lastTime = 0, remoteTop = null;
+function setPrizeSec(v){ PRIZE_SEC=Number(v)||PRIZE_SEC; document.querySelectorAll(".prizeSec").forEach(e=>e.textContent=PRIZE_SEC); }
+setPrizeSec(PRIZE_SEC);
+if(SCORE_API) fetch(SCORE_API+"/api/quiz/top").then(r=>r.json()).then(j=>{ if(j.prize_sec) setPrizeSec(j.prize_sec); }).catch(()=>{});
+$("phone").addEventListener("input",e=>{
+  const d=e.target.value.replace(/\D/g,"").slice(0,11);
+  e.target.value = d.length>7 ? d.slice(0,3)+"-"+d.slice(3,7)+"-"+d.slice(7) : d.length>3 ? d.slice(0,3)+"-"+d.slice(3) : d;
+});
+$("prizeSubmit").onclick = async ()=>{
+  const msg=$("prizeMsg"); msg.style.color="var(--bad)";
+  const phone=$("phone").value.replace(/\D/g,"");
+  if(!/^01[016789]\d{7,8}$/.test(phone)){ msg.textContent="휴대전화번호를 정확히 입력해 주세요."; return; }
+  if(!$("cAge").checked){ msg.textContent="만 14세 이상만 신청할 수 있어요."; return; }
+  if(!$("cPrize").checked){ msg.textContent="경품 발송을 위한 필수 동의가 필요해요."; return; }
+  if(!SCORE_API){ msg.textContent="아직 경품 접수 준비 중이에요. 잠시 후 다시 시도해 주세요."; return; }
+  $("prizeSubmit").disabled=true; msg.style.color="var(--muted)"; msg.textContent="신청 중…";
+  try{
+    const r=await fetch(SCORE_API+"/api/quiz/prize",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name:nick,time:lastTime,phone,agree_prize:true,agree_age:true,agree_ad:$("cAd").checked})});
+    const j=await r.json();
+    if(j.ok){ msg.style.color="var(--ok)"; msg.textContent = j.duplicate ? "이미 신청된 번호예요. 경품은 번호당 1번만 드려요." : "신청 완료! 경품 발송 때 연락드릴게요 🎉"; $("phone").value=""; }
+    else { msg.style.color="var(--bad)"; msg.textContent = j.error || "신청에 실패했어요. 다시 시도해 주세요."; $("prizeSubmit").disabled=false; }
+  }catch(e){ msg.style.color="var(--bad)"; msg.textContent="신청에 실패했어요. 다시 시도해 주세요."; $("prizeSubmit").disabled=false; }
+};
+
+$("go").onclick=startGame;
+$("nick").addEventListener("keydown",e=>{ if(e.key==="Enter") startGame(); });
+$("seeBoard").onclick=()=>{ show("start","board"); renderBoard(); };
+$("retry").onclick=()=>{ show("start"); window.scrollTo(0,0); };
+try{ const s=localStorage.getItem("hf_nick"); if(s) $("nick").value=s; }catch(e){}
+</script>
+</body>
+</html>
