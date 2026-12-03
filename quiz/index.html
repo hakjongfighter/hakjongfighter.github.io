@@ -50,8 +50,18 @@
   .timer{font-variant-numeric:tabular-nums;font-size:22px;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:12px}
   .bar{height:8px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
   .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
-  .qnum{font-size:13px;color:var(--muted);font-weight:700}
+  .qnum{font-size:13px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:6px}
+  .lv{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px}
+  .lv1{background:#dcfce7;color:#166534}
+  .lv2{background:#dbeafe;color:#1e40af}
+  .lv3{background:#fee2e2;color:#b91c1c}
   .word{font-size:38px;font-weight:900;margin:8px 0 4px;word-break:break-word}
+  .wordrow{display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .say{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:0;background:#eef1f7;font-size:22px;cursor:pointer}
+  .say:active{transform:scale(.92)}
+  .say.on{background:var(--accent)}
+  .ttsrow{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:4px 0 12px;cursor:pointer}
+  .ttsrow input{width:20px;height:20px}
   .hint{font-size:13px;color:var(--muted);margin-bottom:16px}
   .opts{display:grid;gap:10px}
   .opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;border:2px solid var(--line);background:#fff;
@@ -131,14 +141,16 @@
   <section id="start" class="card">
     <div class="host in-card" id="annaStart"><img alt="안나쌤" src="img/anna-hello.webp"><div class="bubble"><small>안나쌤</small>Hi! Ready for a speed quiz?</div></div>
     <h1>영단어 20문제,<br><em>누가 제일 빠를까?</em></h1>
-    <p class="sub">고등학교 필수 영단어 20개의 뜻을 4지선다로 맞혀 보세요. 빨리 다 맞힐수록 순위가 올라가요.</p>
+    <p class="sub">고등 영단어 1,000여 개 중 <b>20문제가 매번 새로</b> 나와요. 4지선다로 뜻을 맞혀 보세요. 빨리 다 맞힐수록 순위가 올라가요.</p>
     <div class="prize-banner">🎁 <b><span class="prizeSec">40</span>초 이내</b>로 20문제를 끝낸 학생에게 <b>말랑이</b>를 드려요!<br>
       <small>경품 발송을 위해 휴대전화번호를 받으며, 광고·홍보 연락은 따로 동의한 분께만 보냅니다.</small></div>
     <ul class="rules">
       <li>⏱ 시작과 동시에 시간이 흘러요</li>
       <li>❌ 틀리면 <b>+3초</b> 벌점, 맞을 때까지 다시 고르기</li>
+      <li>📚 한 판 = <span class="lv lv1">기본</span> 7 · <span class="lv lv2">중급</span> 7 · <span class="lv lv3">수능</span> 6문제</li>
       <li>🏆 걸린 시간이 짧은 순서로 1·2·3위 공개</li>
     </ul>
+    <label class="ttsrow" id="ttsRow"><input type="checkbox" id="ttsOn" checked> 🔊 단어 발음 자동으로 듣기</label>
     <input id="nick" type="text" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off">
     <button id="go" class="btn yellow">시작하기</button>
     <button id="seeBoard" class="btn ghost">순위 먼저 보기</button>
@@ -151,7 +163,7 @@
     <div class="host game" id="annaGame"><img alt="안나쌤" src="img/anna-present.webp"><div class="bubble"><small>안나쌤</small>Let's go!</div></div>
     <div class="card" id="qcard">
       <div class="qnum" id="qnum">Q1</div>
-      <div class="word" id="word">word</div>
+      <div class="wordrow"><div class="word" id="word">word</div><button class="say" id="say" type="button" aria-label="발음 듣기">🔊</button></div>
       <div class="hint">알맞은 뜻을 고르세요</div>
       <div class="opts" id="opts"></div>
       <div class="penalty" id="penalty"></div>
@@ -221,6 +233,7 @@
   <div class="foot"><a href="/" style="color:inherit">학종파이터</a> · <a href="/privacy/" style="color:inherit">개인정보처리방침</a></div>
 </div>
 
+<script src="words.js"></script>
 <script>
 /* ===== 설정 =====
    전체 순위(모든 참가자 공유)를 쓰려면 아래에 Google Apps Script 웹앱 주소를 넣습니다.
@@ -229,15 +242,9 @@ const SCORE_API = "https://hakjongfighter-blog-api.avecvalse.workers.dev";
 const PENALTY = 3; // 오답 벌점(초)
 let PRIZE_SEC = 40; // 서버 설정(QUIZ_PRIZE_SEC)을 받아 바뀜
 
-const WORDS = [
-  ["abandon","버리다, 포기하다"],["acquire","얻다, 습득하다"],["adequate","충분한, 적절한"],
-  ["anticipate","예상하다, 기대하다"],["consequence","결과, 영향"],["contemporary","현대의, 동시대의"],
-  ["deliberate","의도적인, 신중한"],["diminish","줄어들다, 감소시키다"],["eliminate","제거하다, 없애다"],
-  ["enhance","향상시키다, 높이다"],["evident","분명한, 명백한"],["inevitable","피할 수 없는, 불가피한"],
-  ["obscure","모호한, 잘 알려지지 않은"],["perceive","인지하다, 지각하다"],["prohibit","금지하다"],
-  ["reluctant","꺼리는, 마지못한"],["sustain","유지하다, 지속시키다"],["substitute","대체하다, 대신하다"],
-  ["vulnerable","취약한, 연약한"],["compensate","보상하다, 보충하다"]
-];
+/* 단어장은 words.js (WORDS: [단어, 뜻, 난이도], SYN: 비슷한 뜻 묶음) */
+const LEVEL = {1:"기본", 2:"중급", 3:"수능"};
+const PER_LEVEL = {1:7, 2:7, 3:6};   // 한 판 20문제 = 기본 7 + 중급 7 + 수능 6
 
 const $ = id => document.getElementById(id);
 
@@ -265,10 +272,7 @@ function startGame(){
   nick = $("nick").value.trim().replace(/\s+/g," ").slice(0,10);
   if(!nick){ $("nick").focus(); $("nick").classList.add("shake"); setTimeout(()=>$("nick").classList.remove("shake"),300); return; }
   try{ localStorage.setItem("hf_nick",nick); }catch(e){}
-  qs = shuffle(WORDS).map(([w,m])=>{
-    const wrong = shuffle(WORDS.filter(x=>x[1]!==m)).slice(0,3).map(x=>x[1]);
-    return {w, m, opts: shuffle([m,...wrong])};
-  });
+  qs = makeQuestions();
   qi=0; penalty=0; wrongTotal=0; firstTry=0; missed=new Set();
   show("game");
   anna("annaGame","present","Let's go! Pick the meaning.");
@@ -278,12 +282,90 @@ function startGame(){
   renderQ();
 }
 
+/* ===== 발음 듣기 (브라우저 음성: 안드로이드 크롬은 Google 음성, 아이폰은 Apple 음성) ===== */
+const TTS = ("speechSynthesis" in window) && typeof SpeechSynthesisUtterance !== "undefined";
+let enVoice = null;
+function pickVoice(){
+  if(!TTS) return;
+  const vs = speechSynthesis.getVoices().filter(v=>/^en(-|_|$)/i.test(v.lang));
+  enVoice = vs.find(v=>/Google US English/i.test(v.name)) || vs.find(v=>/Google/i.test(v.name) && /en-US/i.test(v.lang))
+         || vs.find(v=>/en-US/i.test(v.lang) && /Samantha|Ava|Allison|Natural/i.test(v.name)) || vs.find(v=>/en-US/i.test(v.lang)) || vs[0] || null;
+}
+if(TTS){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(word){
+  if(!TTS) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(word);
+    u.lang = "en-US"; u.rate = 0.95; if(enVoice) u.voice = enVoice;
+    const b=$("say"); b.classList.add("on"); u.onend = u.onerror = ()=>b.classList.remove("on");
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function autoSay(){ if($("ttsOn").checked) say(qs[qi].w); }
+
+/* ===== 문제 만들기: 1,000여 단어 중 난이도별로 뽑고, 비슷한 뜻은 오답 보기에서 뺌 ===== */
+const ENDS = ["하다","되다","시키다","적인","스러운","있는","없는","한","의","은","운"];
+function toks(m){
+  const out = new Set();
+  m.split(/[,()]/).map(t=>t.replace(/~/g,"").trim()).filter(Boolean).forEach(t=>{
+    out.add(t);
+    ENDS.forEach(e=>{ if(t.endsWith(e) && t.length > e.length+1) out.add(t.slice(0,-e.length)); });
+  });
+  return out;
+}
+const SYN_OF = {};
+(window.SYN||[]).forEach((g,i)=>g.forEach(w=>{ (SYN_OF[w] ||= new Set()).add(i); }));
+function clash(a, b){
+  if(a[0]===b[0]) return true;
+  const sa=SYN_OF[a[0]], sb=SYN_OF[b[0]];
+  if(sa && sb) for(const g of sa) if(sb.has(g)) return true;
+  const ta=toks(a[1]), tb=toks(b[1]);
+  for(const x of ta) for(const y of tb){
+    if(x===y) return true;
+    if(x.length>=2 && y.length>=2 && (x.includes(y) || y.includes(x))) return true;
+  }
+  return false;
+}
+function pos(m){  // 품사 짐작: 동사 / 형용사 / 명사 — 오답 보기를 같은 꼴로 맞춰 눈치로 못 맞히게
+  const t = m.split(",")[0].trim();
+  if(/다$/.test(t)) return "v";
+  if(/주의$/.test(t)) return "n";
+  if(/(한|인|은|운|의|는|된|진|난|른|쁜|던|울|린)$/.test(t)) return "a";
+  return "n";
+}
+function makeQuestions(){
+  const all = window.WORDS || [];
+  const picked = [];
+  [1,2,3].forEach(lv=>{ picked.push(...shuffle(all.filter(x=>x[2]===lv)).slice(0, PER_LEVEL[lv])); });
+  return shuffle(picked).map(q=>{
+    const p = pos(q[1]);
+    const wrong = [];
+    const pools = [
+      shuffle(all.filter(x=>x[2]===q[2] && pos(x[1])===p)),
+      shuffle(all.filter(x=>pos(x[1])===p)),
+      shuffle(all)
+    ];
+    for(const pool of pools){
+      for(const x of pool){
+        if(wrong.length>=3) break;
+        if(clash(q,x) || wrong.some(y=>clash(x,y) || x[1]===y[1])) continue;
+        wrong.push(x);
+      }
+      if(wrong.length>=3) break;
+    }
+    return {w:q[0], m:q[1], lv:q[2], opts: shuffle([q[1], ...wrong.map(x=>x[1])])};
+  });
+}
+
 function renderQ(){
   const q = qs[qi]; triedWrong=false;
   $("prog").textContent = (qi+1)+" / "+qs.length;
   $("barFill").style.width = (qi/qs.length*100)+"%";
-  $("qnum").textContent = "Q"+(qi+1);
+  $("qnum").textContent = "Q"+(qi+1)+" ";
+  const lv=document.createElement("span"); lv.className="lv lv"+q.lv; lv.textContent=LEVEL[q.lv]; $("qnum").appendChild(lv);
   $("word").textContent = q.w;
+  autoSay();
   $("penalty").textContent = "";
   const box = $("opts"); box.innerHTML="";
   q.opts.forEach((o,i)=>{
@@ -316,6 +398,7 @@ function answer(btn,o){
 
 async function finish(){
   clearInterval(tick);
+  if(TTS) try{ speechSynthesis.cancel(); }catch(e){}
   const t = Math.round(elapsed()*10)/10;
   $("barFill").style.width="100%";
   $("rTime").textContent = t.toFixed(1)+"초";
@@ -405,6 +488,10 @@ $("prizeSubmit").onclick = async ()=>{
   }catch(e){ msg.style.color="var(--bad)"; msg.textContent="신청에 실패했어요. 다시 시도해 주세요."; $("prizeSubmit").disabled=false; }
 };
 
+if(!TTS){ $("say").style.display="none"; $("ttsRow").style.display="none"; }
+$("say").onclick=()=>say(qs[qi].w);
+try{ const t=localStorage.getItem("hf_tts"); if(t==="0") $("ttsOn").checked=false; }catch(e){}
+$("ttsOn").onchange=()=>{ try{ localStorage.setItem("hf_tts",$("ttsOn").checked?"1":"0"); }catch(e){} };
 $("go").onclick=startGame;
 $("nick").addEventListener("keydown",e=>{ if(e.key==="Enter") startGame(); });
 $("seeBoard").onclick=()=>{ show("start","board"); renderBoard(); };
