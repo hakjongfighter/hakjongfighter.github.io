@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>안나쌤 목소리 고르기</title>
+<style>
+  :root{--navy:#14213d;--muted:#6b7280;--accent:#ffcc29;--line:#e5e7eb}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#f3f5fa;color:var(--navy)}
+  .wrap{max-width:520px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:22px;margin:0 0 6px}
+  p.sub{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 14px}
+  .card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+  label.row{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;margin:6px 0}
+  input[type=text]{width:100%;font-size:16px;padding:10px;border:2px solid var(--line);border-radius:10px}
+  input[type=range]{flex:1}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .filters button{border:0;border-radius:99px;padding:7px 12px;font-weight:700;background:#eef1f7;color:var(--navy);font-size:13px;cursor:pointer}
+  .filters button.on{background:var(--navy);color:#fff}
+  .v{display:flex;align-items:center;gap:10px;padding:12px;border:2px solid var(--line);border-radius:14px;margin-bottom:8px;background:#fff}
+  .v.picked{border-color:#22c55e;background:#ecfdf3}
+  .v .info{flex:1;min-width:0}
+  .v b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .v small{color:var(--muted);font-size:12px}
+  .tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:99px;margin-right:4px;background:#eef1f7}
+  .tag.g{background:#dbeafe;color:#1e40af}
+  .play,.pick{border:0;border-radius:12px;padding:10px 12px;font-weight:800;font-size:14px;cursor:pointer}
+  .play{background:var(--accent);color:var(--navy)}
+  .pick{background:#eef1f7;color:var(--navy)}
+  .v.picked .pick{background:#22c55e;color:#fff}
+  #result{position:sticky;bottom:10px;background:var(--navy);color:#fff;border-radius:14px;padding:14px;font-size:14px;line-height:1.6;display:none}
+  #result b{color:var(--accent)}
+  .empty{color:var(--muted);text-align:center;padding:20px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔊 안나쌤 목소리 고르기</h1>
+  <p class="sub">이 기기에 들어 있는 영어 목소리예요. <b>▶ 듣기</b>로 들어 보고 마음에 드는 목소리에서 <b>이걸로</b>를 눌러 주세요.<br>
+  목소리 목록은 휴대폰·컴퓨터마다 달라요. 학생들이 많이 쓰는 휴대폰(아이폰·갤럭시)에서 각각 열어 보면 가장 정확해요.</p>
+
+  <div class="card">
+    <label class="row" style="display:block">들려줄 문장
+      <input type="text" id="text" value="Hi! I'm Anna. abandon, sustain, vulnerable.">
+    </label>
+    <label class="row">속도 <input type="range" id="rate" min="0.6" max="1.3" step="0.05" value="0.95"><span id="rateV">0.95</span></label>
+    <div class="filters" id="filters">
+      <button data-f="all" class="on">전체</button>
+      <button data-f="en-US">미국</button>
+      <button data-f="en-GB">영국</button>
+      <button data-f="en-AU">호주</button>
+      <button data-f="other">기타 영어</button>
+      <button data-f="google">Google 음성만</button>
+    </div>
+  </div>
+
+  <div id="list"><div class="empty">목소리를 불러오는 중…</div></div>
+  <div id="result"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const TTS=("speechSynthesis" in window);
+let voices=[], filter="all", picked=null;
+const SEX = {Samantha:"여",Allison:"여",Ava:"여",Susan:"여",Victoria:"여",Karen:"여",Moira:"여",Tessa:"여",Fiona:"여",Serena:"여",Kate:"여",Zoe:"여",Nicky:"여",Joelle:"여",Evan:"남",Alex:"남",Daniel:"남",Fred:"남",Tom:"남",Aaron:"남",Arthur:"남",Oliver:"남",Gordon:"남",Lee:"남",Nathan:"남",Rishi:"남",
+  "Google US English":"여","Google UK English Female":"여","Google UK English Male":"남"};
+function sexOf(v){ for(const k in SEX) if(v.name.indexOf(k)===0 || v.name===k) return SEX[k]; if(/female/i.test(v.name)) return "여"; if(/male/i.test(v.name)) return "남"; return ""; }
+function load(){
+  voices = speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang))
+    .sort((a,b)=> (a.lang===b.lang ? a.name.localeCompare(b.name) : a.lang.localeCompare(b.lang)));
+  render();
+}
+function match(v){
+  if(filter==="all") return true;
+  if(filter==="google") return /google/i.test(v.name);
+  if(filter==="other") return !/en[-_](US|GB|AU)/i.test(v.lang);
+  return v.lang.replace("_","-").toUpperCase().indexOf(filter.toUpperCase())===0;
+}
+function render(){
+  const list=$("list"); list.innerHTML="";
+  if(!TTS){ list.innerHTML='<div class="empty">이 브라우저는 음성 읽기를 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.</div>'; return; }
+  const vs=voices.filter(match);
+  if(!vs.length){ list.innerHTML='<div class="empty">해당하는 목소리가 없어요.</div>'; return; }
+  vs.forEach(v=>{
+    const row=document.createElement("div"); row.className="v"+(picked===v.name?" picked":"");
+    const info=document.createElement("div"); info.className="info";
+    const b=document.createElement("b"); b.textContent=v.name;
+    const s=document.createElement("small");
+    const sx=sexOf(v);
+    s.innerHTML=(sx?'<span class="tag">'+sx+'</span>':'')+(/google/i.test(v.name)?'<span class="tag g">Google</span>':'');
+    s.appendChild(document.createTextNode(v.lang+(v.localService?" · 기기 내장":" · 온라인")));
+    info.append(b,s);
+    const pl=document.createElement("button"); pl.className="play"; pl.textContent="▶ 듣기"; pl.onclick=()=>speak(v);
+    const pk=document.createElement("button"); pk.className="pick"; pk.textContent=picked===v.name?"✓ 선택":"이걸로";
+    pk.onclick=()=>{ picked=v.name; render(); showResult(v); speak(v); };
+    row.append(info,pl,pk); list.appendChild(row);
+  });
+}
+function speak(v){ try{
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance($("text").value||"Hello");
+  u.voice=v; u.lang=v.lang; u.rate=Number($("rate").value);
+  speechSynthesis.speak(u); }catch(e){}
+}
+function showResult(v){
+  const r=$("result"); r.style.display="block";
+  r.innerHTML="고른 목소리: <b></b><br>속도: <b></b><br>이 화면을 캡처하거나, 목소리 이름을 Claude에게 알려 주세요.";
+  r.querySelectorAll("b")[0].textContent=v.name+" ("+v.lang+")";
+  r.querySelectorAll("b")[1].textContent=$("rate").value;
+}
+$("rate").oninput=()=>{ $("rateV").textContent=$("rate").value; if(picked){ const v=voices.find(x=>x.name===picked); if(v) showResult(v);} };
+document.querySelectorAll("#filters button").forEach(b=>b.onclick=()=>{ filter=b.dataset.f; document.querySelectorAll("#filters button").forEach(x=>x.classList.toggle("on",x===b)); render(); });
+if(TTS){ load(); speechSynthesis.onvoiceschanged=load; setTimeout(load,800); } else render();
+</script>
+</body>
+</html>
