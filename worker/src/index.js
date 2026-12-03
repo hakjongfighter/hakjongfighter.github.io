@@ -179,7 +179,7 @@ async function route(request, env, url) {
       const { r } = await env.DB.prepare(
         "SELECT COUNT(*) AS r FROM (SELECT name, MIN(time) t FROM quiz_scores WHERE hidden=0 GROUP BY name) WHERE t < ? AND name <> ?"
       ).bind(time, name).first();
-      return json({ rank: r + 1, top: await quizTop(env), prize_sec: prizeSec, prize: time <= prizeSec });
+      return json({ rank: r + 1, top: await quizTop(env), prize_sec: prizeSec, prize: time <= prizeSec || r + 1 <= 3 });
     }
     if (m === "POST" && p === "/api/quiz/prize") {
       const d = await body(request);
@@ -189,7 +189,13 @@ async function route(request, env, url) {
       if (!/^01[016789]\d{7,8}$/.test(phone)) throw err(400, "휴대전화번호를 정확히 적어 주세요.");
       if (d.agree_age !== true) throw err(400, "만 14세 이상만 신청할 수 있어요.");
       if (d.agree_prize !== true) throw err(400, "경품 발송을 위한 필수 동의가 필요해요.");
-      if (!(time >= QUIZ_MIN_SEC && time <= prizeSec)) throw err(400, "경품 기준 기록이 아니에요.");
+      if (!(time >= QUIZ_MIN_SEC)) throw err(400, "경품 기준 기록이 아니에요.");
+      if (time > prizeSec) {   // 40초를 넘었어도 현재 1~3위면 커피 쿠폰 대상이라 신청을 받아요
+        const { r } = await env.DB.prepare(
+          "SELECT COUNT(*) AS r FROM (SELECT name, MIN(time) t FROM quiz_scores WHERE hidden=0 GROUP BY name) WHERE t < ? AND name <> ?"
+        ).bind(time, name).first();
+        if (r + 1 > 3) throw err(400, "경품 기준 기록이 아니에요.");
+      }
       const ip = await ipHash(request, env);
       // 방금(1시간 안) 같은 곳에서 저장된 같은 기록이 있어야 신청을 받아요
       const ok = await env.DB.prepare("SELECT id FROM quiz_scores WHERE ip_hash=? AND name=? AND time=? AND created_at > ? LIMIT 1")
@@ -547,7 +553,7 @@ async function stats(env, days) {
 
 // ---------- 영단어 스피드퀴즈 ----------
 const QUIZ_NICK = 10;
-const QUIZ_MIN_SEC = 8;      // 20문제를 이보다 빨리 끝낸 기록은 조작으로 보고 받지 않아요
+const QUIZ_MIN_SEC = 8;      // 21문제를 이보다 빨리 끝낸 기록은 조작으로 보고 받지 않아요
 const QUIZ_PER_HOUR = 60;
 const QUIZ_SQL = [
   `CREATE TABLE IF NOT EXISTS quiz_scores (
