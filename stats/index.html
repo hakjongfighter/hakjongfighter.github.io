@@ -260,7 +260,7 @@ a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{o
       <div id="consultSum"></div>
       <div id="consultList"><div class="empty">불러오는 중이에요…</div></div>
       <div class="cs-tok" id="consultTok" hidden>
-        <input id="consultTokIn" type="password" placeholder="관리자 토큰 (ADMIN_TOKEN)" autocomplete="off">
+        <input id="consultTokIn" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]*" placeholder="관리자 비밀번호 (숫자 8자리)" autocomplete="off">
         <button type="button" id="consultTokBtn">불러오기</button>
       </div>
       <h3>신청 직전에 보던 페이지</h3>
@@ -1122,7 +1122,7 @@ a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{o
     if (window.hfConsultSummary) window.hfConsultSummary(last.consults || null);
   }
 
-  // 비밀번호 하나로 GA4(data.json 복호화)와 자체 집계(서버 인증)를 함께 엶. 관리자 토큰을 넣어도 열려요.
+  // 비밀번호 하나로 GA4(data.json 복호화)와 자체 집계(서버 인증)를 함께 엶. 관리자 비밀번호을 넣어도 열려요.
   function open(value) {
     step('ga');
     return gaReady.then(function (raw) {
@@ -1137,7 +1137,7 @@ a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{o
           .then(function (d) { st.own = d; st.ownErr = null; return true; }, function (er) { st.own = null; st.ownErr = er.message; return false; })
           .then(function (ownOk) {
             if (!pwOk && !ownOk) throw new Error('auth');
-            // 관리자 토큰만으로는 GA4 숫자를 풀 수 없어 자체 집계만 보이게 됨 → 비밀번호를 받도록 함
+            // 관리자 비밀번호만으로는 GA4 숫자를 풀 수 없어 자체 집계만 보이게 됨 → 비밀번호를 받도록 함
             if (!pwOk && raw.status === 'locked') throw new Error('needpw');
           });
       });
@@ -1150,13 +1150,13 @@ a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{o
     btn.disabled = true; btn.textContent = '확인 중…'; $('lockErr').textContent = '';
     loading(true);
     open(v).then(function () { ss(PW_KEY, v); if (rem) ls(PW_KEY, v); return finish(); })
-      .catch(function (er) { loading(false); $('lock').hidden = false; $('lockErr').textContent = er && er.message === 'needpw' ? '관리자 토큰이 아니라 방문 현황 비밀번호를 넣어 주세요.' : '비밀번호가 맞지 않아요. 다시 입력해 주세요.'; $('pw').select(); })
+      .catch(function (er) { loading(false); $('lock').hidden = false; $('lockErr').textContent = er && er.message === 'needpw' ? '관리자 비밀번호이 아니라 방문 현황 비밀번호를 넣어 주세요.' : '비밀번호가 맞지 않아요. 다시 입력해 주세요.'; $('pw').select(); })
       .then(function () { btn.disabled = false; btn.textContent = '숫자 보기'; });
   });
   $('logout').addEventListener('click', function () { ls(PW_KEY, null); ss(PW_KEY, null); ls(TOK_L, null); ss(TOK_S, null); location.reload(); });
 
   // 처음 열 때: 저장된 비밀번호(또는 토큰)로 바로 열고, 없거나 틀리면 잠금 화면
-  // (관리자 토큰은 상담 신청 이름 목록에만 쓰고, 이 화면은 방문 현황 비밀번호로만 열어요.)
+  // (관리자 비밀번호은 상담 신청 이름 목록에만 쓰고, 이 화면은 방문 현황 비밀번호로만 열어요.)
   var saved = ss(PW_KEY) || ls(PW_KEY);
   var lockUp = function () { loading(false); $('board').hidden = true; $('lock').hidden = false; $('pw').focus(); };
   if (saved) { loading(true); open(saved).then(finish).catch(function () { ls(PW_KEY, null); ss(PW_KEY, null); lockUp(); }); }
@@ -1166,7 +1166,7 @@ a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{o
 
 <script>
 (function () {
-  // 상담 신청: 날짜와 이름만 (관리자 토큰 필요) + 신청자 구성 요약
+  // 상담 신청: 날짜와 이름만 (관리자 비밀번호 필요) + 신청자 구성 요약
   var API = 'https://hakjongfighter-blog-api.avecvalse.workers.dev';
   var list = document.getElementById('consultList'), tokBox = document.getElementById('consultTok'), sum = document.getElementById('consultSum');
   var tokIn = document.getElementById('consultTokIn'), tokBtn = document.getElementById('consultTokBtn');
@@ -1194,7 +1194,7 @@ a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{o
     rowsOut([['최근 28일 신청', c.total28 + '건 (전체 ' + c.total + '건)'],
       ['처리 상태', c.total ? ['new', 'contacted', 'done'].map(function (k) { return LBL[k] + ' ' + (by[k] || 0); }).join(' · ') : ''],
       ['신청한 사람', join(c.who)], ['학년', join(c.grade)], ['궁금한 주제', join(c.topics)]]);
-    // 이름·날짜 목록도 비밀번호만으로 보여 줌 (관리자 토큰 필요 없음)
+    // 이름·날짜 목록도 비밀번호만으로 보여 줌 (관리자 비밀번호 필요 없음)
     if (Array.isArray(c.list)) {
       tokBox.hidden = true;
       if (!c.list.length) { list.innerHTML = ''; var e = document.createElement('div'); e.className = 'empty'; e.textContent = '아직 들어온 상담 신청이 없어요.'; list.appendChild(e); }
