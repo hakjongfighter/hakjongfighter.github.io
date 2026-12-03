@@ -140,9 +140,23 @@
   .host.in-card .bubble{box-shadow:0 4px 12px rgba(0,0,0,.12);border:2px solid #f1f3f8}
   .host.in-card .bubble::before{left:-9px}
   /* 문제 풀 때: 카드 뒤에서 올라온 것처럼 */
-  .host.game{margin-bottom:-12px;position:relative;z-index:0;padding-left:6px}
-  .host.game img{height:165px}
-  .host.game .bubble{font-size:18px}
+  .host.game{margin-bottom:-10px;position:relative;z-index:0;padding-left:6px}
+  .host.game img{height:104px}
+  .host.game .bubble{font-size:15px;padding:8px 12px;margin-bottom:22px;max-width:230px}
+  .host.game .bubble small{display:none}
+  /* 문제 풀 때: 한 화면(갤럭시 360×640 기준)에 문제와 보기 4개가 다 보이게 */
+  body.playing .brand, body.playing .foot{display:none}
+  body.playing .wrap{padding-top:10px;gap:8px}
+  body.playing .timer{font-size:19px;padding:4px 10px}
+  body.playing #qcard{padding:14px 16px 10px}
+  body.playing .word{font-size:31px;margin:2px 0 0}
+  body.playing .say{width:42px;height:42px;font-size:19px}
+  body.playing .hint{display:none}
+  body.playing .wordrow{margin-bottom:10px}
+  body.playing .opts{gap:8px}
+  body.playing .opt{padding:11px 12px;font-size:15.5px}
+  body.playing .opt .n{flex-basis:26px;height:26px}
+  body.playing .penalty{margin-top:6px}
   #qcard{position:relative;z-index:1}
   @keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
   .msg{font-size:14px;font-weight:700;text-align:center;margin-top:10px;min-height:20px}
@@ -289,7 +303,11 @@ const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Mat
 
 let qs=[], qi=0, startT=0, penalty=0, wrongTotal=0, firstTry=0, triedWrong=false, tick=null, nick="", missed=new Set();
 
-function show(...ids){ ["start","game","result","prize","board"].forEach(s=>$(s).classList.toggle("hidden",!ids.includes(s))); }
+function show(...ids){
+  ["start","game","result","prize","board"].forEach(s=>$(s).classList.toggle("hidden",!ids.includes(s)));
+  document.body.classList.toggle("playing", ids.includes("game"));   // 문제 풀 때는 한 화면에 다 보이게 머리줄을 숨김
+  if(ids.includes("game")) window.scrollTo(0,0);
+}
 function elapsed(){ return (performance.now()-startT)/1000 + penalty; }
 
 function startGame(){
