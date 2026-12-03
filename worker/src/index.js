@@ -11,7 +11,7 @@
 //   POST /api/quiz/score {name,time}    퀴즈 기록 저장 → 내 순위
 //   POST /api/quiz/answers {time, answers:[[단어,난이도,한번에맞힘,ms,"오답1|오답2"],…]}  문제별 풀이 기록(익명 통계)
 //   POST /api/quiz/prize {name,time,phone,agree_prize,agree_age,agree_ad}  말랑이 경품 신청
-// 관리자 API (헤더 Authorization: Bearer <ADMIN_PIN: 숫자 8자리>)
+// 관리자 API (헤더 Authorization: Bearer <방문 현황 비밀번호 STATS_PASSWORD>)
 //   GET  /api/admin/comments?status=pending|approved|rejected
 //   POST /api/admin/comments/<id>  {action: approve|reject|delete|reply, reply}
 //   GET  /api/admin/consults?status=new|contacted|done
@@ -21,7 +21,7 @@
 //   POST /api/admin/quiz-score/<id> {action: delete}  부적절한 닉네임 기록 지우기
 //   GET  /api/admin/stats?days=28   자체 방문 집계 요약 (방문 현황 페이지용 · STATS_PASSWORD 해시로도 열림)
 //
-// 환경 변수: ADMIN_PIN(비밀, 숫자 8자리), SALT(비밀), ALLOWED_ORIGINS(쉼표 구분), RETENTION_DAYS(선택, 기본 180)
+// 환경 변수: STATS_PASSWORD(비밀, 방문 현황·모든 관리 페이지 공용 비밀번호), SALT(비밀), ALLOWED_ORIGINS(쉼표 구분), RETENTION_DAYS(선택, 기본 180)
 
 const MAX_NICK = 20;
 const MAX_BODY = 500;
@@ -685,15 +685,15 @@ function corsHeaders(origin, env) {
   if (allowed.includes(origin)) h["Access-Control-Allow-Origin"] = origin;
   return h;
 }
-// ---------- 관리자 비밀번호 (숫자 8자리, Cloudflare 비밀값 ADMIN_PIN) ----------
-// 숫자 8자리는 추측 공격에 약해서, 틀린 시도를 막아요: 같은 곳에서 15분에 5번, 전체로 1시간에 30번 틀리면 잠깐 잠가요.
+// ---------- 관리자 비밀번호 = 방문 현황 비밀번호 (STATS_PASSWORD) ----------
+// 짧은 숫자 비밀번호는 추측 공격에 약해서, 틀린 시도를 막아요: 같은 곳에서 15분에 5번, 전체로 1시간에 30번 틀리면 잠깐 잠가요.
 const PIN_FAIL_IP = 5, PIN_FAIL_IP_SEC = 15 * 60, PIN_FAIL_ALL = 30, PIN_FAIL_ALL_SEC = 3600;
 async function ensureFails(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_fails (id INTEGER PRIMARY KEY AUTOINCREMENT, ip_hash TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
 }
 async function checkPin(request, env, got) {
-  const pin = String(env.ADMIN_PIN || "");
-  if (!/^\d{8}$/.test(pin)) throw err(401, "관리자 비밀번호가 아직 설정되지 않았어요.");
+  const pin = String(env.STATS_PASSWORD || "");
+  if (!pin) throw err(401, "관리자 비밀번호가 아직 설정되지 않았어요.");
   await ensureFails(env);
   const ip = await ipHash(request, env);
   const t = now();
@@ -712,7 +712,7 @@ async function requireAdmin(request, env) {
 }
 async function requireStats(request, env) {
   const got = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/, "");
-  if (/^\d{8}$/.test(got)) { if (await checkPin(request, env, got)) return; throw err(401, "unauthorized"); }
+  if (got && !got.startsWith("sp_")) { if (await checkPin(request, env, got)) return; throw err(401, "unauthorized"); }
   if (env.STATS_PASSWORD && got.startsWith("sp_")) {
     const want = "sp_" + await sha256("hf-stats|" + env.STATS_PASSWORD);
     if (got.length === want.length && safeEqual(got, want)) return;

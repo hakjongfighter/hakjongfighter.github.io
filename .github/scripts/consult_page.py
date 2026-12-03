@@ -436,7 +436,7 @@ h1{{font-size:26px;margin:0 0 6px}} .sub{{color:var(--sub);font-size:14px;margin
 </style></head><body><div class="wrap">
 <div class="top"><a href="/blog/admin/">댓글 관리</a><span>·</span><b>상담 신청 관리</b></div>
 <h1>상담 신청 관리</h1><p class="sub">신청 정보는 180일이 지나면 자동으로 삭제돼요. 상담이 끝난 신청은 바로 삭제해도 돼요. 이 페이지와 토큰은 다른 사람에게 알려 주지 마세요.</p>
-<div class="bar"><input id="tok" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]*" placeholder="관리자 비밀번호 (숫자 8자리)" autocomplete="off"><button id="go">불러오기</button></div>
+<div class="bar"><input id="tok" type="password" placeholder="관리자 비밀번호 (방문 현황 비밀번호와 같아요)" autocomplete="off"><button id="go">불러오기</button></div>
 <div class="tabs"><button data-s="new" aria-pressed="true">새 신청</button><button data-s="contacted" aria-pressed="false">연락함</button><button data-s="done" aria-pressed="false">완료</button></div>
 <p class="ad-status" id="st"></p><div id="list"></div>
 </div>

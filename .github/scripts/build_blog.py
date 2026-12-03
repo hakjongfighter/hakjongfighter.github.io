@@ -516,7 +516,7 @@ h1{{font-size:26px;margin:0 0 6px}} .sub{{color:var(--sub);font-size:14px;margin
 .ad-status{{font-size:14px;color:var(--sub);margin:10px 0}}
 </style></head><body><div class="wrap">
 <div style="display:flex;gap:14px;font-size:14px;margin-bottom:14px"><b>댓글 관리</b><span>·</span><a href="/blog/admin/consult/" style="color:var(--accent);font-weight:700">상담 신청 관리</a></div><h1>댓글 관리</h1><p class="sub">승인한 댓글만 블로그에 보여요. 이 페이지 주소와 관리자 비밀번호은 다른 사람에게 알려 주지 마세요.</p>
-<div class="bar"><input id="tok" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]*" placeholder="관리자 비밀번호 (숫자 8자리)" autocomplete="off"><button id="go">불러오기</button></div>
+<div class="bar"><input id="tok" type="password" placeholder="관리자 비밀번호 (방문 현황 비밀번호와 같아요)" autocomplete="off"><button id="go">불러오기</button></div>
 <div class="tabs"><button data-s="pending" aria-pressed="true">승인 대기</button><button data-s="approved" aria-pressed="false">공개 중</button><button data-s="rejected" aria-pressed="false">거절됨</button></div>
 <p class="ad-status" id="st"></p><div id="list"></div>
 </div>
