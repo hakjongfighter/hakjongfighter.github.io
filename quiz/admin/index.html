@@ -33,7 +33,10 @@ h2{font-size:17px;margin:28px 0 6px}
 광고·홍보 연락은 <b>‘광고 동의’</b> 표시가 있는 번호에만 보내고, 문자 맨 앞에 <b>(광고)</b>와 수신 거부 방법을 적어 주세요.</p>
 <div class="row tabs"><button data-s="new" class="on">발송 전</button><button data-s="sent">발송 완료</button></div>
 <div id="list"></div>
-<h2>🏆 순위 기록 (상위 30)</h2>
+<h2>☕ 커피 쿠폰 대상 (매달 말일 기준 1·2·3위)</h2>
+<p class="note">이번 달은 진행 중이라 바뀔 수 있어요. 말일이 지나면 ‘지난달’ 목록으로 보내 주세요. 번호가 없으면 아직 신청하지 않은 학생이에요.</p>
+<div id="winners"></div>
+<h2>🏆 이번 달 순위 기록 (상위 30)</h2>
 <p class="note">부적절한 닉네임은 ‘숨기기’로 순위에서 빼 주세요.</p>
 <div id="scores"></div>
 </div>
@@ -66,6 +69,16 @@ async function load(){
     const b1=el("button",null,p.status==="new"?"발송 완료로":"발송 전으로"); b1.onclick=()=>act(p.id,p.status==="new"?"sent":"new");
     const b2=el("button","red","삭제"); b2.onclick=()=>{ if(b2.dataset.ok){act(p.id,"delete");} else {b2.dataset.ok=1;b2.textContent="한 번 더 누르면 삭제";} };
     r.append(b1,b2); c.append(h,a,m,r); list.appendChild(c);
+  });
+  const wn=$("winners"); wn.innerHTML="";
+  const cur=j.month;
+  if(!j.winners.length) wn.appendChild(el("div","empty","아직 기록이 없어요."));
+  j.winners.forEach(w=>{
+    const c=el("div","card"); c.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px";
+    c.appendChild(el("span",null,(w.month===cur?"이번 달":"지난달")+" "+w.rank+"위 · "+w.name+" — "+Number(w.time).toFixed(1)+"초"));
+    if(w.phone){ const a=el("a",null,tel(w.phone)); a.href="tel:"+w.phone; a.style.cssText="font-weight:800;color:#1c2a5e"; c.appendChild(a); }
+    else c.appendChild(el("span","ad n","번호 없음"));
+    wn.appendChild(c);
   });
   sc.innerHTML="";
   j.scores.forEach((s,i)=>{

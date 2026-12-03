@@ -173,7 +173,7 @@
     <div class="host in-card start" id="annaStart"><img alt="안나쌤" src="img/anna-hello.webp"><div class="bubble"><small>안나쌤</small>Hi! Ready for a speed quiz?</div></div>
     <h1>영단어 21문제,<br><em>누가 제일 빠를까?</em></h1>
     <div class="prize-banner">🎁 <b><span class="prizeSec">40</span>초 이내</b>로 성공한 <b>모든 학생</b>에게 스트레스 해소용 귀여운 <b>말랑이</b>를 보내 드려요!<br>
-      ☕ <b>1·2·3위</b> 학생에게는 <b>커피 쿠폰</b>을 보내 드려요!<br>
+      ☕ 매달 말일 기준 <b>1·2·3위</b> 학생에게는 <b>커피 쿠폰</b>을 보내 드려요!<br>
       <small>경품 발송을 위해 휴대전화번호를 받으며, 광고·홍보 연락은 따로 동의한 분께만 보냅니다.</small></div>
     <p class="keyrule">❌ 틀리면 <b>+3초</b> 벌점, 맞을 때까지 다시 고르기</p>
     <input id="nick" type="text" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off">
@@ -189,7 +189,7 @@
       <ul class="rules">
         <li>⏱ 시작과 동시에 시간이 흘러요</li>
         <li>📚 한 판 = <span class="lv lv1">기본</span> 7 · <span class="lv lv2">중급</span> 7 · <span class="lv lv3">수능</span> 7문제</li>
-        <li>🏆 걸린 시간이 짧은 순서로 1·2·3위 공개</li>
+        <li>🏆 걸린 시간이 짧은 순서로 1·2·3위 공개 · 순위는 <b>매달 1일에 새로 시작</b></li>
       </ul>
     </div>
   </section>
@@ -461,11 +461,12 @@ async function finish(){
   if(t <= PRIZE_SEC) anna("annaResult","heart", top3 ? "Amazing! Top 3 and a squishy!" : "Amazing! A squishy for you!","ok");
   else if(rank && rank<=3) anna("annaResult","sparkle","Wow, top 3! Great job!","ok");
   else anna("annaResult","cheer", wrongTotal===0 ? "No mistakes! Try for speed!" : "Good job! One more try?");
-  $("rRank").textContent = rank ? (rank<=3 ? "🎉 "+rank+"위! 명예의 전당에 올랐어요" : "현재 "+rank+"위 · 3위 안에 도전해 보세요") : "";
+  $("rRank").textContent = rank ? (rank<=3 ? "🎉 "+rank+"위! 명예의 전당에 올랐어요" : "이번 달 "+rank+"위 · 3위 안에 도전해 보세요") : "";
   renderBoard();
 }
 
 /* ===== 기록 저장·불러오기 ===== */
+function monthText(){ return (new Date().getMonth()+1)+"월 순위"; }
 function localAll(){ try{ return JSON.parse(localStorage.getItem("hf_scores")||"[]"); }catch(e){ return []; } }
 function localSave(arr){ try{ localStorage.setItem("hf_scores", JSON.stringify(arr.slice(0,100))); }catch(e){} }
 const byTime = (a,b)=>a.time-b.time;
@@ -486,8 +487,8 @@ async function saveScore(rec){
 
 async function loadTop(){
   if(SCORE_API){
-    if(remoteTop){ const t=remoteTop; remoteTop=null; $("boardMode").textContent="전체 참가자"; return t; }
-    try{ const r=await fetch(SCORE_API+"/api/quiz/top"); const j=await r.json(); if(j.prize_sec) setPrizeSec(j.prize_sec); $("boardMode").textContent="전체 참가자"; return j.top||[]; }
+    if(remoteTop){ const t=remoteTop; remoteTop=null; $("boardMode").textContent=monthText(); return t; }
+    try{ const r=await fetch(SCORE_API+"/api/quiz/top"); const j=await r.json(); if(j.prize_sec) setPrizeSec(j.prize_sec); $("boardMode").textContent=monthText(); return j.top||[]; }
     catch(e){}
   }
   $("boardMode").textContent="이 기기 기록";

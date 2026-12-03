@@ -163,7 +163,7 @@ async function route(request, env, url) {
     await ensureQuiz(env);
     const prizeSec = quizPrizeSec(env);
     if (m === "GET" && p === "/api/quiz/top") {
-      return json({ top: await quizTop(env), prize_sec: prizeSec });
+      return json({ top: await quizTop(env), prize_sec: prizeSec, month: monthLabel() });
     }
     if (m === "POST" && p === "/api/quiz/score") {
       const d = await body(request);
@@ -177,9 +177,9 @@ async function route(request, env, url) {
       await env.DB.prepare("INSERT INTO quiz_scores (name, time, ip_hash, created_at) VALUES (?,?,?,?)").bind(name, time, ip, now()).run();
       // 순위: 닉네임마다 가장 좋은 기록 하나로 줄 세움
       const { r } = await env.DB.prepare(
-        "SELECT COUNT(*) AS r FROM (SELECT name, MIN(time) t FROM quiz_scores WHERE hidden=0 GROUP BY name) WHERE t < ? AND name <> ?"
-      ).bind(time, name).first();
-      return json({ rank: r + 1, top: await quizTop(env), prize_sec: prizeSec, prize: time <= prizeSec || r + 1 <= 3 });
+        "SELECT COUNT(*) AS r FROM (SELECT name, MIN(time) t FROM quiz_scores WHERE hidden=0 AND created_at >= ? GROUP BY name) WHERE t < ? AND name <> ?"
+      ).bind(monthStart(), time, name).first();
+      return json({ rank: r + 1, top: await quizTop(env), prize_sec: prizeSec, month: monthLabel(), prize: time <= prizeSec || r + 1 <= 3 });
     }
     if (m === "POST" && p === "/api/quiz/prize") {
       const d = await body(request);
@@ -190,10 +190,10 @@ async function route(request, env, url) {
       if (d.agree_age !== true) throw err(400, "만 14세 이상만 신청할 수 있어요.");
       if (d.agree_prize !== true) throw err(400, "경품 발송을 위한 필수 동의가 필요해요.");
       if (!(time >= QUIZ_MIN_SEC)) throw err(400, "경품 기준 기록이 아니에요.");
-      if (time > prizeSec) {   // 40초를 넘었어도 현재 1~3위면 커피 쿠폰 대상이라 신청을 받아요
+      if (time > prizeSec) {   // 40초를 넘었어도 이번 달 1~3위면 커피 쿠폰 대상이라 신청을 받아요
         const { r } = await env.DB.prepare(
-          "SELECT COUNT(*) AS r FROM (SELECT name, MIN(time) t FROM quiz_scores WHERE hidden=0 GROUP BY name) WHERE t < ? AND name <> ?"
-        ).bind(time, name).first();
+          "SELECT COUNT(*) AS r FROM (SELECT name, MIN(time) t FROM quiz_scores WHERE hidden=0 AND created_at >= ? GROUP BY name) WHERE t < ? AND name <> ?"
+        ).bind(monthStart(), time, name).first();
         if (r + 1 > 3) throw err(400, "경품 기준 기록이 아니에요.");
       }
       const ip = await ipHash(request, env);
@@ -201,8 +201,13 @@ async function route(request, env, url) {
       const ok = await env.DB.prepare("SELECT id FROM quiz_scores WHERE ip_hash=? AND name=? AND time=? AND created_at > ? LIMIT 1")
         .bind(ip, name, time, now() - 3600).first();
       if (!ok) throw err(400, "기록을 확인할 수 없어요. 퀴즈를 다시 풀어 주세요.");
-      const dup = await env.DB.prepare("SELECT id FROM quiz_prizes WHERE phone=? LIMIT 1").bind(phone).first();
-      if (dup) return json({ ok: true, duplicate: true });   // 1인(번호) 1회
+      // 같은 번호는 한 달에 한 번만 (매달 순위가 새로 시작하므로)
+      const dup = await env.DB.prepare("SELECT id, time FROM quiz_prizes WHERE phone=? AND created_at >= ? LIMIT 1").bind(phone, monthStart()).first();
+      if (dup) {
+        // 이번 달 더 좋은 기록으로 다시 신청하면 기록만 바꿔 줘요 (1~3위 확인용)
+        if (time < dup.time) await env.DB.prepare("UPDATE quiz_prizes SET name=?, time=? WHERE id=?").bind(name, time, dup.id).run();
+        return json({ ok: true, duplicate: true });
+      }
       await env.DB.prepare(
         "INSERT INTO quiz_prizes (name, time, phone, agree_ad, status, ip_hash, consent_at, created_at) VALUES (?,?,?,?, 'new', ?, ?, ?)"
       ).bind(name, time, phone, d.agree_ad === true ? 1 : 0, ip, now(), now()).run();
@@ -230,9 +235,21 @@ async function route(request, env, url) {
         "SELECT id, name, time, phone, agree_ad, status, created_at, sent_at FROM quiz_prizes WHERE status=? ORDER BY time ASC, id ASC LIMIT 500"
       ).bind(status).all();
       const scores = (await env.DB.prepare(
-        "SELECT id, name, time, created_at FROM quiz_scores WHERE hidden=0 ORDER BY time ASC LIMIT 30"
-      ).all()).results;
-      return json({ prizes: results, scores, prize_sec: quizPrizeSec(env) });
+        "SELECT id, name, time, created_at FROM quiz_scores WHERE hidden=0 AND created_at >= ? ORDER BY time ASC LIMIT 30"
+      ).bind(monthStart()).all()).results;
+      // 커피 쿠폰: 이번 달·지난달 1~3위 (닉네임으로 신청 번호를 찾아 붙임)
+      const winners = [];
+      for (const [label, from, to] of [[monthLabel(), monthStart(), now() + 1], [monthLabel(-1), monthStart(-1), monthStart()]]) {
+        const top = (await env.DB.prepare(
+          "SELECT name, MIN(time) AS time FROM quiz_scores WHERE hidden=0 AND created_at >= ? AND created_at < ? GROUP BY name ORDER BY time ASC, MIN(id) ASC LIMIT 3"
+        ).bind(from, to).all()).results;
+        for (let i = 0; i < top.length; i++) {
+          const pr = await env.DB.prepare("SELECT phone, status FROM quiz_prizes WHERE name=? AND created_at >= ? AND created_at < ? ORDER BY time ASC LIMIT 1")
+            .bind(top[i].name, from, to + 30 * 86400).first();
+          winners.push({ month: label, rank: i + 1, name: top[i].name, time: top[i].time, phone: pr ? pr.phone : null });
+        }
+      }
+      return json({ prizes: results, scores, winners, prize_sec: quizPrizeSec(env), month: monthLabel() });
     }
     const mq = p.match(/^\/api\/admin\/quiz\/(\d+)$/);
     if (m === "POST" && mq) {
@@ -565,7 +582,9 @@ const QUIZ_SQL = [
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, time REAL NOT NULL, phone TEXT NOT NULL,
     agree_ad INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'new',
     ip_hash TEXT NOT NULL, consent_at INTEGER NOT NULL, created_at INTEGER NOT NULL, sent_at INTEGER)`,
-  "CREATE UNIQUE INDEX IF NOT EXISTS idx_quiz_prizes_phone ON quiz_prizes (phone)",
+  // 번호당 한 번 → 한 달에 한 번으로 바뀌어서 고유 색인을 일반 색인으로 바꿔요
+  "DROP INDEX IF EXISTS idx_quiz_prizes_phone",
+  "CREATE INDEX IF NOT EXISTS idx_quiz_prizes_phone_month ON quiz_prizes (phone, created_at)",
 ];
 let quizReady = false;
 async function ensureQuiz(env) {
@@ -575,10 +594,19 @@ async function ensureQuiz(env) {
 }
 // 경품 기준 시간(초): Cloudflare 변수 QUIZ_PRIZE_SEC 로 바꿀 수 있어요 (wrangler.toml)
 function quizPrizeSec(env) { const v = Number(env.QUIZ_PRIZE_SEC); return v > 0 ? v : 40; }
+// 순위는 매달 1일 0시(한국 시간)에 새로 시작해요. 말일 기준 1~3위에게 커피 쿠폰.
+function monthStart(offset = 0) {
+  const k = new Date((now() + 32400) * 1000);
+  return Date.UTC(k.getUTCFullYear(), k.getUTCMonth() + offset, 1) / 1000 - 32400;
+}
+function monthLabel(offset = 0) {
+  const k = new Date((monthStart(offset) + 32400) * 1000);
+  return k.getUTCFullYear() + "-" + String(k.getUTCMonth() + 1).padStart(2, "0");
+}
 async function quizTop(env) {
   const { results } = await env.DB.prepare(
-    "SELECT name, MIN(time) AS time FROM quiz_scores WHERE hidden=0 GROUP BY name ORDER BY time ASC, MIN(id) ASC LIMIT 3"
-  ).all();
+    "SELECT name, MIN(time) AS time FROM quiz_scores WHERE hidden=0 AND created_at >= ? GROUP BY name ORDER BY time ASC, MIN(id) ASC LIMIT 3"
+  ).bind(monthStart()).all();
   return results;
 }
 
