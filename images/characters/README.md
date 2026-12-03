@@ -52,8 +52,8 @@
 | 42_calendar_dday.png | 달력의 D-day를 가리키며 다짐 | 원서 마감, 시험 일정, D-day | |
 | 43_record_folder.png | 책(기록)을 펼쳐 봄 | 학생부 읽기, 기록 점검 | |
 | 44_magnifier_analysis.png | 돋보기로 문서 분석 | 학생부 분석, 모집요강 읽기 | one-news-many-questions |
-| 45_course_checklist.png | 클립보드 체크리스트 | 과목 선택, 수강 신청 | |
-| 46_writing_report.png | 책상에서 보고서 작성 | 탐구보고서, 세특, 수행평가 | |
+| 45_course_checklist.png | 클립보드 체크리스트 | 과목 선택, 수강 신청 | mech-eng-subjects |
+| 46_writing_report.png | 책상에서 보고서 작성 | 탐구보고서, 세특, 수행평가 | career-link-seteuk |
 | 47_parent_consult.png | 학부모와 상담 | 학부모 안내, 상담 | |
 | 48_encourage_student.png | 학생 어깨에 손 얹고 엄지척 | 응원, 코칭, 상담 후기 | |
 | 49_whiteboard_explain.png | 화이트보드 가리키며 설명 | 개념 설명 (보드에 글 넣기) | |
