@@ -61,11 +61,16 @@
   .say:active{transform:scale(.92)}
   .say.on{background:var(--accent)}
   .ttsrow{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:700;margin:14px 0 0;cursor:pointer;color:var(--muted)}
+  .keyrule{margin:0 0 12px;font-size:14.5px;font-weight:700;background:#fef2f2;color:#991b1b;border-radius:12px;padding:10px 12px;text-align:center;word-break:keep-all}
+  .keyrule b{color:#dc2626}
+  .btnrow{display:flex;gap:10px;margin-top:12px}
+  .btnrow .btn{flex:1 1 0;margin-top:0;padding:16px 8px}
+  #start .prize-banner{margin-bottom:10px;word-break:keep-all}
   .teaser{word-break:keep-all;margin:0 0 14px;font-size:14.5px;font-weight:700;background:#fff7d6;border-radius:12px;padding:10px 12px;text-align:center}
   .teaser b{color:#b45309}
   .details{margin-top:22px;padding-top:18px;border-top:1px dashed var(--line)}
   .details h3{margin:0 0 8px;font-size:16px}
-  .host.in-card.start img{height:170px}
+  .host.in-card.start img{height:150px}
   #start h1{font-size:24px}
   .ttsrow input{width:20px;height:20px}
   .hint{font-size:13px;color:var(--muted);margin-bottom:16px}
@@ -147,21 +152,22 @@
   <section id="start" class="card">
     <div class="host in-card start" id="annaStart"><img alt="안나쌤" src="img/anna-hello.webp"><div class="bubble"><small>안나쌤</small>Hi! Ready for a speed quiz?</div></div>
     <h1>영단어 21문제,<br><em>누가 제일 빠를까?</em></h1>
-    <p class="teaser">🎁 <b><span class="prizeSec">40</span>초 안</b>에 성공하면 말랑이 · ☕ <b>1·2·3위</b> 커피 쿠폰</p>
+    <div class="prize-banner">🎁 <b><span class="prizeSec">40</span>초 이내</b>로 성공한 <b>모든 학생</b>에게 스트레스 해소용 귀여운 <b>말랑이</b>를 보내 드려요!<br>
+      ☕ <b>1·2·3위</b> 학생에게는 <b>커피 쿠폰</b>을 보내 드려요!<br>
+      <small>경품 발송을 위해 휴대전화번호를 받으며, 광고·홍보 연락은 따로 동의한 분께만 보냅니다.</small></div>
+    <p class="keyrule">❌ 틀리면 <b>+3초</b> 벌점, 맞을 때까지 다시 고르기</p>
     <input id="nick" type="text" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off">
-    <button id="go" class="btn yellow">시작하기</button>
-    <button id="seeBoard" class="btn ghost">🏆 순위 보기</button>
+    <div class="btnrow">
+      <button id="go" class="btn yellow">시작하기</button>
+      <button id="seeBoard" class="btn ghost">🏆 순위 보기</button>
+    </div>
     <label class="ttsrow" id="ttsRow"><input type="checkbox" id="ttsOn" checked> 🔊 단어 발음 자동으로 듣기</label>
 
     <div class="details">
       <h3>자세히 알아보기</h3>
       <p class="sub">고등 영단어 1,000여 개 중 <b>21문제가 매번 새로</b> 나와요. 4지선다로 뜻을 맞혀 보세요. 빨리 다 맞힐수록 순위가 올라가요.</p>
-      <div class="prize-banner">🎁 <b><span class="prizeSec">40</span>초 이내</b>로 성공한 <b>모든 학생</b>에게 스트레스 해소용 귀여운 <b>말랑이</b>를 보내 드려요!<br>
-        ☕ <b>1·2·3위</b> 학생에게는 <b>커피 쿠폰</b>을 보내 드려요!<br>
-        <small>경품 발송을 위해 휴대전화번호를 받으며, 광고·홍보 연락은 따로 동의한 분께만 보냅니다.</small></div>
       <ul class="rules">
         <li>⏱ 시작과 동시에 시간이 흘러요</li>
-        <li>❌ 틀리면 <b>+3초</b> 벌점, 맞을 때까지 다시 고르기</li>
         <li>📚 한 판 = <span class="lv lv1">기본</span> 7 · <span class="lv lv2">중급</span> 7 · <span class="lv lv3">수능</span> 7문제</li>
         <li>🏆 걸린 시간이 짧은 순서로 1·2·3위 공개</li>
       </ul>
