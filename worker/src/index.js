@@ -9,6 +9,7 @@
 //   POST /api/t         자체 방문 집계 (assets/hf-track.js가 보냄 · IP 주소는 저장 안 함)
 //   GET  /api/quiz/top                  영단어 스피드퀴즈 1~3위, 경품 기준 시간
 //   POST /api/quiz/score {name,time}    퀴즈 기록 저장 → 내 순위
+//   POST /api/quiz/answers {time, answers:[[단어,난이도,한번에맞힘,ms,"오답1|오답2"],…]}  문제별 풀이 기록(익명 통계)
 //   POST /api/quiz/prize {name,time,phone,agree_prize,agree_age,agree_ad}  말랑이 경품 신청
 // 관리자 API (헤더 Authorization: Bearer <ADMIN_TOKEN>)
 //   GET  /api/admin/comments?status=pending|approved|rejected
@@ -16,6 +17,7 @@
 //   GET  /api/admin/consults?status=new|contacted|done
 //   POST /api/admin/consults/<id>  {action: new|contacted|done|memo|delete, memo}
 //   GET  /api/admin/quiz?status=new|sent   경품 신청 목록 · POST /api/admin/quiz/<id> {action: sent|new|delete}
+//   GET  /api/admin/quiz-stats?days=30   정답·오답 통계 (가장 많이 틀린 단어, 난이도별 정답률, 자주 고른 오답)
 //   POST /api/admin/quiz-score/<id> {action: delete}  부적절한 닉네임 기록 지우기
 //   GET  /api/admin/stats?days=28   자체 방문 집계 요약 (방문 현황 페이지용 · STATS_PASSWORD 해시로도 열림)
 //
@@ -181,6 +183,30 @@ async function route(request, env, url) {
       ).bind(monthStart(), time, name).first();
       return json({ rank: r + 1, top: await quizTop(env), prize_sec: prizeSec, month: monthLabel(), prize: time <= prizeSec || r + 1 <= 3 });
     }
+    if (m === "POST" && p === "/api/quiz/answers") {
+      // 이름·연락처와 연결하지 않는 익명 기록이에요. 한 판(21문제)을 끝냈을 때 한 번에 받아요.
+      const d = await body(request);
+      const list = Array.isArray(d.answers) ? d.answers.slice(0, 30) : [];
+      const W = /^[a-z]{1,30}$/;
+      const rows = [];
+      for (const a of list) {
+        if (!Array.isArray(a) || !W.test(a[0] || "")) continue;
+        const lv = [1, 2, 3].includes(Number(a[1])) ? Number(a[1]) : 0;
+        const ok = a[2] ? 1 : 0;
+        const ms = Math.max(0, Math.min(600000, Math.round(Number(a[3]) || 0)));
+        const wrong = String(a[4] || "").split("|").filter(x => W.test(x)).slice(0, 3).join("|");
+        rows.push([a[0], lv, ok, ms, wrong]);
+      }
+      if (!rows.length) return json({ ok: true });
+      const ip = await ipHash(request, env);
+      const { n } = await env.DB.prepare("SELECT COUNT(DISTINCT game) AS n FROM quiz_answers WHERE ip_hash=? AND created_at > ?").bind(ip, now() - 3600).first();
+      if (n >= QUIZ_PER_HOUR) return json({ ok: true, skipped: true });
+      const game = crypto.randomUUID().slice(0, 12), t = now(), day = kstDay(t);
+      await env.DB.batch(rows.map(r => env.DB.prepare(
+        "INSERT INTO quiz_answers (game, day, word, lv, first_ok, ms, wrong, ip_hash, created_at) VALUES (?,?,?,?,?,?,?,?,?)"
+      ).bind(game, day, r[0], r[1], r[2], r[3], r[4], ip, t)));
+      return json({ ok: true });
+    }
     if (m === "POST" && p === "/api/quiz/prize") {
       const d = await body(request);
       const name = clean(d.name, QUIZ_NICK).replace(/[<>]/g, "");
@@ -261,6 +287,24 @@ async function route(request, env, url) {
       else throw err(400, "bad_action");
       return json({ ok: true });
     }
+    if (m === "GET" && p === "/api/admin/quiz-stats") {
+      const days = Math.max(1, Math.min(400, Number(url.searchParams.get("days")) || 30));
+      const from = now() - days * 86400;
+      const q = (sql, ...b) => env.DB.prepare(sql).bind(...b);
+      const [tot, byLv, hard, slow, wrongs, daily] = await env.DB.batch([
+        q("SELECT COUNT(DISTINCT game) games, COUNT(*) answers, SUM(first_ok) ok, AVG(ms) ms FROM quiz_answers WHERE created_at >= ?", from),
+        q("SELECT lv, COUNT(*) n, SUM(first_ok) ok, AVG(ms) ms FROM quiz_answers WHERE created_at >= ? GROUP BY lv ORDER BY lv", from),
+        q("SELECT word, lv, COUNT(*) n, SUM(first_ok) ok, AVG(ms) ms FROM quiz_answers WHERE created_at >= ? GROUP BY word HAVING n >= 3 ORDER BY (1.0*SUM(first_ok)/COUNT(*)) ASC, n DESC LIMIT 30", from),
+        q("SELECT word, lv, COUNT(*) n, AVG(ms) ms FROM quiz_answers WHERE created_at >= ? GROUP BY word HAVING n >= 3 ORDER BY ms DESC LIMIT 15", from),
+        q("SELECT word, wrong FROM quiz_answers WHERE created_at >= ? AND wrong <> '' ORDER BY id DESC LIMIT 5000", from),
+        q("SELECT day, COUNT(DISTINCT game) games, COUNT(*) n, SUM(first_ok) ok FROM quiz_answers WHERE created_at >= ? GROUP BY day ORDER BY day", from),
+      ]);
+      // 자주 고른 오답: (정답 단어 → 고른 오답 단어) 짝을 셈
+      const pairs = {};
+      for (const r of wrongs.results) for (const w of String(r.wrong).split("|")) if (w) { const k = r.word + "→" + w; pairs[k] = (pairs[k] || 0) + 1; }
+      const confused = Object.entries(pairs).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, n]) => { const [word, picked] = k.split("→"); return { word, picked, n }; });
+      return json({ days, total: tot.results[0], by_level: byLv.results, hardest: hard.results, slowest: slow.results, confused, daily: daily.results });
+    }
     const ms2 = p.match(/^\/api\/admin\/quiz-score\/(\d+)$/);
     if (m === "POST" && ms2) {
       await env.DB.prepare("UPDATE quiz_scores SET hidden=1 WHERE id=?").bind(Number(ms2[1])).run();
@@ -326,6 +370,7 @@ async function purgeOld(env) {
       env.DB.prepare("DELETE FROM quiz_prizes WHERE status='sent' AND agree_ad=0 AND sent_at < ?").bind(now() - 30 * 86400),
       env.DB.prepare("DELETE FROM quiz_prizes WHERE status='new' AND agree_ad=0 AND created_at < ?").bind(now() - days * 86400),
       env.DB.prepare("DELETE FROM quiz_scores WHERE created_at < ?").bind(now() - 400 * 86400),
+      env.DB.prepare("DELETE FROM quiz_answers WHERE created_at < ?").bind(now() - 400 * 86400),
     ]);
   } catch (e) {}
   // 방문 기록은 400일(HITS_RETENTION_DAYS)까지만 보관해요.
@@ -583,6 +628,12 @@ const QUIZ_SQL = [
     agree_ad INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'new',
     ip_hash TEXT NOT NULL, consent_at INTEGER NOT NULL, created_at INTEGER NOT NULL, sent_at INTEGER)`,
   // 번호당 한 번 → 한 달에 한 번으로 바뀌어서 고유 색인을 일반 색인으로 바꿔요
+  `CREATE TABLE IF NOT EXISTS quiz_answers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, day TEXT NOT NULL, word TEXT NOT NULL, lv INTEGER NOT NULL,
+    first_ok INTEGER NOT NULL, ms INTEGER NOT NULL, wrong TEXT NOT NULL DEFAULT '', ip_hash TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  "CREATE INDEX IF NOT EXISTS idx_quiz_answers_time ON quiz_answers (created_at)",
+  "CREATE INDEX IF NOT EXISTS idx_quiz_answers_word ON quiz_answers (word, created_at)",
+  "CREATE INDEX IF NOT EXISTS idx_quiz_answers_ip ON quiz_answers (ip_hash, created_at)",
   "DROP INDEX IF EXISTS idx_quiz_prizes_phone",
   "CREATE INDEX IF NOT EXISTS idx_quiz_prizes_phone_month ON quiz_prizes (phone, created_at)",
 ];

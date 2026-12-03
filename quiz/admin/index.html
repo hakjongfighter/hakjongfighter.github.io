@@ -23,6 +23,14 @@ button.red{background:#fde2e2;color:#b91c1c}
 .ad.y{background:#dcfce7;color:#166534}.ad.n{background:#eef1f7;color:#6b7280}
 .note{font-size:13px;color:#5b6890;line-height:1.6}
 .empty{color:#6b7280;text-align:center;padding:20px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:#fff;border-radius:12px;padding:12px;text-align:center}
+.kpi b{display:block;font-size:20px}.kpi span{font-size:12px;color:#5b6890}
+.tbl{background:#fff;border-radius:12px;padding:6px 12px;margin:8px 0}
+.tr{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eef1f7;font-size:14px}
+.tr:last-child{border-bottom:0}
+.tr .w{font-weight:800}.tr .s{color:#5b6890;font-size:13px;white-space:nowrap}
+h3{font-size:15px;margin:16px 0 4px}
 h2{font-size:17px;margin:28px 0 6px}
 </style>
 </head>
@@ -33,6 +41,9 @@ h2{font-size:17px;margin:28px 0 6px}
 광고·홍보 연락은 <b>‘광고 동의’</b> 표시가 있는 번호에만 보내고, 문자 맨 앞에 <b>(광고)</b>와 수신 거부 방법을 적어 주세요.</p>
 <div class="row tabs"><button data-s="new" class="on">발송 전</button><button data-s="sent">발송 완료</button></div>
 <div id="list"></div>
+<h2>📊 정답·오답 통계</h2>
+<div class="row tabs" id="statTabs"><button data-d="7">7일</button><button data-d="30" class="on">30일</button><button data-d="400">전체</button></div>
+<div id="stats"><div class="empty">불러오기를 누르면 보여요.</div></div>
 <h2>☕ 커피 쿠폰 대상 (매달 말일 기준 1·2·3위)</h2>
 <p class="note">이번 달은 진행 중이라 바뀔 수 있어요. 말일이 지나면 ‘지난달’ 목록으로 보내 주세요. 번호가 없으면 아직 신청하지 않은 학생이에요.</p>
 <div id="winners"></div>
@@ -89,9 +100,28 @@ async function load(){
   });
 }
 async function act(id,action){ try{ await call("/api/admin/quiz/"+id,{method:"POST",body:JSON.stringify({action})}); load(); }catch(e){ $("list").prepend(el("div","empty","처리 실패: "+e.message)); } }
-$("load").onclick=load;
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{ status=b.dataset.s; document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b)); load(); });
-if($("tok").value) load();
+let statDays=30;
+const pct=(a,b)=>b?Math.round(a/b*100)+"%":"-";
+const LV={1:"기본",2:"중급",3:"수능"};
+async function loadStats(){
+  const box=$("stats"); box.textContent="불러오는 중…";
+  let j; try{ j=await call("/api/admin/quiz-stats?days="+statDays); }catch(e){ box.textContent="불러오지 못했어요: "+e.message; return; }
+  box.innerHTML="";
+  const t=j.total||{};
+  const k=el("div","kpis");
+  [[t.games||0,"끝까지 푼 판"],[pct(t.ok||0,t.answers||0),"한 번에 정답률"],[t.ms?(t.ms/1000).toFixed(1)+"초":"-","문제당 평균"]].forEach(([v,l])=>{ const d=el("div","kpi"); d.append(el("b",null,String(v)),el("span",null,l)); k.appendChild(d); });
+  box.appendChild(k);
+  const table=(title,rows,fmt)=>{ box.appendChild(el("h3",null,title)); const tb=el("div","tbl"); if(!rows.length) tb.appendChild(el("div","empty","아직 자료가 부족해요 (단어별 3번 이상 출제되면 보여요)")); rows.forEach(r=>{ const [a,b]=fmt(r); const tr=el("div","tr"); tr.append(el("span","w",a),el("span","s",b)); tb.appendChild(tr); }); box.appendChild(tb); };
+  table("난이도별 정답률", j.by_level, r=>[LV[r.lv]||"?", pct(r.ok,r.n)+" · "+r.n+"문제 · 평균 "+(r.ms/1000).toFixed(1)+"초"]);
+  table("가장 많이 틀린 단어 (한 번에 정답률 낮은 순)", j.hardest, r=>[r.word+" ("+(LV[r.lv]||"")+")", pct(r.ok,r.n)+" · "+r.n+"번 출제"]);
+  table("자주 헷갈린 보기 (정답 → 고른 오답)", j.confused, r=>[r.word+" → "+r.picked, r.n+"번"]);
+  table("오래 고민한 단어", j.slowest, r=>[r.word+" ("+(LV[r.lv]||"")+")", "평균 "+(r.ms/1000).toFixed(1)+"초 · "+r.n+"번"]);
+  table("날짜별", j.daily.slice().reverse(), r=>[r.day.slice(4,6)+"/"+r.day.slice(6), r.games+"판 · 정답률 "+pct(r.ok,r.n)]);
+}
+document.querySelectorAll("#statTabs button").forEach(b=>b.onclick=()=>{ statDays=Number(b.dataset.d); document.querySelectorAll("#statTabs button").forEach(x=>x.classList.toggle("on",x===b)); loadStats(); });
+$("load").onclick=()=>{ load(); loadStats(); };
+document.querySelectorAll(".tabs button[data-s]").forEach(b=>b.onclick=()=>{ status=b.dataset.s; document.querySelectorAll(".tabs button[data-s]").forEach(x=>x.classList.toggle("on",x===b)); load(); });
+if($("tok").value){ load(); loadStats(); }
 </script>
 </body>
 </html>

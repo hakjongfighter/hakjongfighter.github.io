@@ -320,6 +320,7 @@ const GOOD = [["thumb","Great!"],["clap","Nice!"],["ok","Perfect!"],["sparkle","
 const BAD  = [["oops","Oops! Try again!"],["think","Hmm… think again!"],["oops","Almost! One more!"]];
 const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
 
+let log=[], qShown=0;   // 문제별 풀이 기록 (익명 통계: 단어·난이도·한 번에 맞힘·고른 오답·걸린 시간)
 let qs=[], qi=0, startT=0, penalty=0, wrongTotal=0, firstTry=0, triedWrong=false, tick=null, nick="", missed=new Set();
 
 function show(...ids){
@@ -334,7 +335,7 @@ function startGame(){
   nick = $("nick").value.trim().replace(/\s+/g," ").slice(0,10);
   if(!nick){ $("nick").focus(); $("nick").classList.add("shake"); setTimeout(()=>$("nick").classList.remove("shake"),300); return; }
   try{ localStorage.setItem("hf_nick",nick); }catch(e){}
-  qs = makeQuestions();
+  qs = makeQuestions(); log=[];
   qi=0; penalty=0; wrongTotal=0; firstTry=0; missed=new Set();
   show("game");
   anna("annaGame","present","Let's go! Pick the meaning.");
@@ -416,12 +417,13 @@ function makeQuestions(){
       }
       if(wrong.length>=3) break;
     }
-    return {w:q[0], m:q[1], lv:q[2], opts: shuffle([q[1], ...wrong.map(x=>x[1])])};
+    const ow = {}; wrong.forEach(x=>{ ow[x[1]] = x[0]; });   // 오답 뜻 → 그 영어 단어 (통계용)
+    return {w:q[0], m:q[1], lv:q[2], ow, opts: shuffle([q[1], ...wrong.map(x=>x[1])])};
   });
 }
 
 function renderQ(){
-  const q = qs[qi]; triedWrong=false;
+  const q = qs[qi]; triedWrong=false; q.picks=[]; qShown=performance.now();
   $("prog").textContent = (qi+1)+" / "+qs.length;
   $("barFill").style.width = (qi/qs.length*100)+"%";
   $("qnum").textContent = "Q"+(qi+1)+" ";
@@ -445,12 +447,14 @@ function answer(btn,o){
   if(o===q.m){
     btn.classList.add("ok");
     if(!triedWrong) firstTry++;
+    log.push([q.w, q.lv, triedWrong?0:1, Math.round(performance.now()-qShown), q.picks.join("|")]);
     const g = qi===qs.length-1 ? ["sparkle","Finished!"] : pick(GOOD); anna("annaGame", g[0], g[1], "ok");
     [...$("opts").children].forEach(b=>b.disabled=true);
     setTimeout(()=>{ qi++; qi<qs.length ? renderQ() : finish(); }, 220);
   }else{
     if(btn.classList.contains("bad")) return;
     btn.classList.add("bad"); btn.disabled=true;
+    if(q.ow && q.ow[o]) q.picks.push(q.ow[o]);
     triedWrong=true; penalty+=PENALTY; wrongTotal++; missed.add(q.w+" — "+q.m);
     const w = pick(BAD); anna("annaGame", w[0], w[1], "bad");
     $("penalty").textContent="+"+PENALTY+"초!";
@@ -458,6 +462,13 @@ function answer(btn,o){
   }
 }
 
+function sendLog(t){
+  if(!SCORE_API || !log.length) return;
+  try{
+    const body = JSON.stringify({time:t, answers:log});
+    fetch(SCORE_API+"/api/quiz/answers",{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
 async function finish(){
   clearInterval(tick);
   if(TTS) try{ speechSynthesis.cancel(); }catch(e){}
@@ -472,6 +483,7 @@ async function finish(){
   lastTime = t;
   show("result","board");
   $("rRank").textContent="순위 계산 중…";
+  sendLog(t);
   const rank = await saveScore({name:nick, time:t});
   const top3 = rank && rank <= 3, fast = t <= PRIZE_SEC;
   if(fast || top3){
