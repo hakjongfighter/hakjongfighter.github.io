@@ -98,6 +98,23 @@
   .tag{font-size:11px;padding:2px 6px;border-radius:6px;margin-left:auto;flex:0 0 auto;align-self:flex-start;white-space:nowrap}
   .tag.treq{background:#fee2e2;color:#b91c1c}
   .tag.topt{background:#e0e7ff;color:#3730a3}
+  /* 안나쌤 */
+  .host{display:flex;align-items:flex-end;gap:6px;min-height:118px}
+  .host img{height:118px;width:auto;flex:0 0 auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25));transform-origin:bottom center}
+  .host img.pop{animation:pop .35s ease}
+  .bubble{position:relative;background:#fff;color:var(--ink);font-weight:800;font-size:17px;padding:10px 14px;border-radius:16px;
+          margin-bottom:58px;box-shadow:0 6px 16px rgba(0,0,0,.2);max-width:240px;line-height:1.35}
+  .bubble::before{content:"";position:absolute;left:-8px;bottom:14px;border:8px solid transparent;border-right-color:#fff;border-left:0}
+  .bubble small{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:2px}
+  .bubble.ok{background:#ecfdf3}.bubble.ok::before{border-right-color:#ecfdf3}
+  .bubble.bad{background:#fef2f2}.bubble.bad::before{border-right-color:#fef2f2}
+  .host.in-card{min-height:0;margin:-6px 0 10px}
+  .host.in-card img{height:104px}
+  .host.in-card .bubble{margin-bottom:46px}
+  .host.game img{height:96px}
+  .host.game{min-height:96px}
+  .host.game .bubble{margin-bottom:44px;font-size:16px}
+  @keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
   .msg{font-size:14px;font-weight:700;text-align:center;margin-top:10px;min-height:20px}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
   .shake{animation:shake .25s}
@@ -109,6 +126,7 @@
 
   <!-- 시작 화면 -->
   <section id="start" class="card">
+    <div class="host in-card" id="annaStart"><img alt="안나쌤" src="img/anna-hello.webp"><div class="bubble"><small>안나쌤</small>Hi! Ready for a speed quiz?</div></div>
     <h1>영단어 20문제,<br><em>누가 제일 빠를까?</em></h1>
     <p class="sub">고등학교 필수 영단어 20개의 뜻을 4지선다로 맞혀 보세요. 빨리 다 맞힐수록 순위가 올라가요.</p>
     <div class="prize-banner">🎁 <b><span class="prizeSec">40</span>초 이내</b>로 20문제를 끝낸 학생에게 <b>말랑이</b>를 드려요!<br>
@@ -127,6 +145,7 @@
   <section id="game" class="hidden" style="display:flex;flex-direction:column;gap:12px">
     <div class="hud"><span id="prog">1 / 20</span><span class="timer" id="timer">0.0초</span></div>
     <div class="bar"><i id="barFill"></i></div>
+    <div class="host game" id="annaGame"><img alt="안나쌤" src="img/anna-present.webp"><div class="bubble"><small>안나쌤</small>Let's go!</div></div>
     <div class="card" id="qcard">
       <div class="qnum" id="qnum">Q1</div>
       <div class="word" id="word">word</div>
@@ -138,6 +157,7 @@
 
   <!-- 결과 화면 -->
   <section id="result" class="card hidden">
+    <div class="host in-card" id="annaResult"><img alt="안나쌤" src="img/anna-cheer.webp"><div class="bubble"><small>안나쌤</small>Good job!</div></div>
     <div class="qnum">내 기록</div>
     <div class="result-big" id="rTime">0.0초</div>
     <div class="result-row">
@@ -217,6 +237,20 @@ const WORDS = [
 ];
 
 const $ = id => document.getElementById(id);
+
+/* ===== 안나쌤 ===== */
+const POSES = ["hello","present","thumb","clap","ok","sparkle","think","oops","jump","heart","cheer"];
+POSES.forEach(k=>{ const i=new Image(); i.src="img/anna-"+k+".webp"; });
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function anna(hostId, pose, text, tone){
+  const h=$(hostId), img=h.querySelector("img"), b=h.querySelector(".bubble");
+  img.src="img/anna-"+pose+".webp";
+  img.classList.remove("pop"); void img.offsetWidth; img.classList.add("pop");
+  b.className="bubble"+(tone?" "+tone:"");
+  b.innerHTML="<small>안나쌤</small>"; b.appendChild(document.createTextNode(text));
+}
+const GOOD = [["thumb","Great!"],["clap","Nice!"],["ok","Perfect!"],["sparkle","Awesome!"],["thumb","You got it!"],["clap","Excellent!"]];
+const BAD  = [["oops","Oops! Try again!"],["think","Hmm… think again!"],["oops","Almost! One more!"]];
 const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
 
 let qs=[], qi=0, startT=0, penalty=0, wrongTotal=0, firstTry=0, triedWrong=false, tick=null, nick="", missed=new Set();
@@ -234,6 +268,7 @@ function startGame(){
   });
   qi=0; penalty=0; wrongTotal=0; firstTry=0; missed=new Set();
   show("game");
+  anna("annaGame","present","Let's go! Pick the meaning.");
   startT = performance.now();
   clearInterval(tick);
   tick = setInterval(()=>{ $("timer").textContent = elapsed().toFixed(1)+"초"; }, 100);
@@ -263,12 +298,14 @@ function answer(btn,o){
   if(o===q.m){
     btn.classList.add("ok");
     if(!triedWrong) firstTry++;
+    const g = qi===qs.length-1 ? ["sparkle","Finished!"] : pick(GOOD); anna("annaGame", g[0], g[1], "ok");
     [...$("opts").children].forEach(b=>b.disabled=true);
     setTimeout(()=>{ qi++; qi<qs.length ? renderQ() : finish(); }, 220);
   }else{
     if(btn.classList.contains("bad")) return;
     btn.classList.add("bad"); btn.disabled=true;
     triedWrong=true; penalty+=PENALTY; wrongTotal++; missed.add(q.w+" — "+q.m);
+    const w = pick(BAD); anna("annaGame", w[0], w[1], "bad");
     $("penalty").textContent="+"+PENALTY+"초!";
     $("qcard").classList.remove("shake"); void $("qcard").offsetWidth; $("qcard").classList.add("shake");
   }
@@ -289,6 +326,9 @@ async function finish(){
   $("rRank").textContent="순위 계산 중…";
   const rank = await saveScore({name:nick, time:t});
   if(t <= PRIZE_SEC){ show("result","prize","board"); $("prizeMsg").textContent=""; $("prizeSubmit").disabled=false; }
+  if(t <= PRIZE_SEC) anna("annaResult","jump","Amazing! A squishy for you!","ok");
+  else if(rank && rank<=3) anna("annaResult","heart","Wow, top 3! Great job!","ok");
+  else anna("annaResult","cheer", wrongTotal===0 ? "No mistakes! Try for speed!" : "Good job! One more try?");
   $("rRank").textContent = rank ? (rank<=3 ? "🎉 "+rank+"위! 명예의 전당에 올랐어요" : "현재 "+rank+"위 · 3위 안에 도전해 보세요") : "";
   renderBoard();
 }
@@ -365,7 +405,7 @@ $("prizeSubmit").onclick = async ()=>{
 $("go").onclick=startGame;
 $("nick").addEventListener("keydown",e=>{ if(e.key==="Enter") startGame(); });
 $("seeBoard").onclick=()=>{ show("start","board"); renderBoard(); };
-$("retry").onclick=()=>{ show("start"); window.scrollTo(0,0); };
+$("retry").onclick=()=>{ show("start"); anna("annaStart","hello","Again? You can do it!"); window.scrollTo(0,0); };
 try{ const s=localStorage.getItem("hf_nick"); if(s) $("nick").value=s; }catch(e){}
 </script>
 </body>
