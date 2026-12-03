@@ -7,6 +7,8 @@ keep_vars = true
 
 [vars]
 ALLOWED_ORIGINS = "https://hakjongfighter.com,https://www.hakjongfighter.com"
+# 영단어 스피드퀴즈: 이 시간(초) 안에 20문제를 끝내면 말랑이 경품 신청 가능
+QUIZ_PRIZE_SEC = "40"
 
 # 매일 새벽 3시 17분(한국 시간)에 오래된 기록 정리
 [triggers]
