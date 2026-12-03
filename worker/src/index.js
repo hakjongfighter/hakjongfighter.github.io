@@ -7,11 +7,16 @@
 //   POST /api/comments  {post,nick,body,website}  댓글 등록 → 승인 대기
 //   POST /api/consult   상담 신청 (개인정보 동의 필수)
 //   POST /api/t         자체 방문 집계 (assets/hf-track.js가 보냄 · IP 주소는 저장 안 함)
+//   GET  /api/quiz/top                  영단어 스피드퀴즈 1~3위, 경품 기준 시간
+//   POST /api/quiz/score {name,time}    퀴즈 기록 저장 → 내 순위
+//   POST /api/quiz/prize {name,time,phone,agree_prize,agree_age,agree_ad}  말랑이 경품 신청
 // 관리자 API (헤더 Authorization: Bearer <ADMIN_TOKEN>)
 //   GET  /api/admin/comments?status=pending|approved|rejected
 //   POST /api/admin/comments/<id>  {action: approve|reject|delete|reply, reply}
 //   GET  /api/admin/consults?status=new|contacted|done
 //   POST /api/admin/consults/<id>  {action: new|contacted|done|memo|delete, memo}
+//   GET  /api/admin/quiz?status=new|sent   경품 신청 목록 · POST /api/admin/quiz/<id> {action: sent|new|delete}
+//   POST /api/admin/quiz-score/<id> {action: delete}  부적절한 닉네임 기록 지우기
 //   GET  /api/admin/stats?days=28   자체 방문 집계 요약 (방문 현황 페이지용 · STATS_PASSWORD 해시로도 열림)
 //
 // 환경 변수: ADMIN_TOKEN(비밀), SALT(비밀), ALLOWED_ORIGINS(쉼표 구분), RETENTION_DAYS(선택, 기본 180)
@@ -153,6 +158,53 @@ async function route(request, env, url) {
     return json({ ok: true });
   }
 
+  // ---------- 영단어 스피드퀴즈 (/quiz/) ----------
+  if (p.startsWith("/api/quiz/")) {
+    await ensureQuiz(env);
+    const prizeSec = quizPrizeSec(env);
+    if (m === "GET" && p === "/api/quiz/top") {
+      return json({ top: await quizTop(env), prize_sec: prizeSec });
+    }
+    if (m === "POST" && p === "/api/quiz/score") {
+      const d = await body(request);
+      const name = clean(d.name, QUIZ_NICK).replace(/[<>]/g, "");
+      const time = Math.round(Number(d.time) * 10) / 10;
+      if (!name) throw err(400, "닉네임을 적어 주세요.");
+      if (!(time >= QUIZ_MIN_SEC && time <= 3600)) throw err(400, "기록이 올바르지 않아요.");
+      const ip = await ipHash(request, env);
+      const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM quiz_scores WHERE ip_hash=? AND created_at > ?").bind(ip, now() - 3600).first();
+      if (n >= QUIZ_PER_HOUR) throw err(429, "잠시 후 다시 도전해 주세요.");
+      await env.DB.prepare("INSERT INTO quiz_scores (name, time, ip_hash, created_at) VALUES (?,?,?,?)").bind(name, time, ip, now()).run();
+      // 순위: 닉네임마다 가장 좋은 기록 하나로 줄 세움
+      const { r } = await env.DB.prepare(
+        "SELECT COUNT(*) AS r FROM (SELECT name, MIN(time) t FROM quiz_scores WHERE hidden=0 GROUP BY name) WHERE t < ? AND name <> ?"
+      ).bind(time, name).first();
+      return json({ rank: r + 1, top: await quizTop(env), prize_sec: prizeSec, prize: time <= prizeSec });
+    }
+    if (m === "POST" && p === "/api/quiz/prize") {
+      const d = await body(request);
+      const name = clean(d.name, QUIZ_NICK).replace(/[<>]/g, "");
+      const time = Math.round(Number(d.time) * 10) / 10;
+      const phone = String(d.phone || "").replace(/\D/g, "");
+      if (!/^01[016789]\d{7,8}$/.test(phone)) throw err(400, "휴대전화번호를 정확히 적어 주세요.");
+      if (d.agree_age !== true) throw err(400, "만 14세 이상만 신청할 수 있어요.");
+      if (d.agree_prize !== true) throw err(400, "경품 발송을 위한 필수 동의가 필요해요.");
+      if (!(time >= QUIZ_MIN_SEC && time <= prizeSec)) throw err(400, "경품 기준 기록이 아니에요.");
+      const ip = await ipHash(request, env);
+      // 방금(1시간 안) 같은 곳에서 저장된 같은 기록이 있어야 신청을 받아요
+      const ok = await env.DB.prepare("SELECT id FROM quiz_scores WHERE ip_hash=? AND name=? AND time=? AND created_at > ? LIMIT 1")
+        .bind(ip, name, time, now() - 3600).first();
+      if (!ok) throw err(400, "기록을 확인할 수 없어요. 퀴즈를 다시 풀어 주세요.");
+      const dup = await env.DB.prepare("SELECT id FROM quiz_prizes WHERE phone=? LIMIT 1").bind(phone).first();
+      if (dup) return json({ ok: true, duplicate: true });   // 1인(번호) 1회
+      await env.DB.prepare(
+        "INSERT INTO quiz_prizes (name, time, phone, agree_ad, status, ip_hash, consent_at, created_at) VALUES (?,?,?,?, 'new', ?, ?, ?)"
+      ).bind(name, time, phone, d.agree_ad === true ? 1 : 0, ip, now(), now()).run();
+      return json({ ok: true });
+    }
+    return json({ error: "not_found" }, 404);
+  }
+
   // 방문 현황 요약: 관리자 토큰 또는 방문 현황 비밀번호(STATS_PASSWORD)의 해시로 열려요. 신청자는 이름·날짜·상태만 주고 연락처는 주지 않아요.
   if (m === "GET" && p === "/api/admin/stats") {
     await requireStats(request, env);
@@ -163,6 +215,34 @@ async function route(request, env, url) {
 
   if (p.startsWith("/api/admin/")) {
     requireAdmin(request, env);
+    if (p.startsWith("/api/admin/quiz")) await ensureQuiz(env);
+    if (m === "GET" && p === "/api/admin/quiz") {
+      await purgeOld(env);
+      const status = url.searchParams.get("status") || "new";
+      if (!["new", "sent"].includes(status)) throw err(400, "bad_status");
+      const { results } = await env.DB.prepare(
+        "SELECT id, name, time, phone, agree_ad, status, created_at, sent_at FROM quiz_prizes WHERE status=? ORDER BY time ASC, id ASC LIMIT 500"
+      ).bind(status).all();
+      const scores = (await env.DB.prepare(
+        "SELECT id, name, time, created_at FROM quiz_scores WHERE hidden=0 ORDER BY time ASC LIMIT 30"
+      ).all()).results;
+      return json({ prizes: results, scores, prize_sec: quizPrizeSec(env) });
+    }
+    const mq = p.match(/^\/api\/admin\/quiz\/(\d+)$/);
+    if (m === "POST" && mq) {
+      const id = Number(mq[1]);
+      const { action } = await body(request);
+      if (action === "sent") await env.DB.prepare("UPDATE quiz_prizes SET status='sent', sent_at=? WHERE id=?").bind(now(), id).run();
+      else if (action === "new") await env.DB.prepare("UPDATE quiz_prizes SET status='new', sent_at=NULL WHERE id=?").bind(id).run();
+      else if (action === "delete") await env.DB.prepare("DELETE FROM quiz_prizes WHERE id=?").bind(id).run();
+      else throw err(400, "bad_action");
+      return json({ ok: true });
+    }
+    const ms2 = p.match(/^\/api\/admin\/quiz-score\/(\d+)$/);
+    if (m === "POST" && ms2) {
+      await env.DB.prepare("UPDATE quiz_scores SET hidden=1 WHERE id=?").bind(Number(ms2[1])).run();
+      return json({ ok: true });
+    }
     if (m === "GET" && p === "/api/admin/consults") {
       await purgeOld(env);
       const status = url.searchParams.get("status") || "new";
@@ -216,6 +296,15 @@ async function route(request, env, url) {
 async function purgeOld(env) {
   const days = Number(env.RETENTION_DAYS || 180);
   await env.DB.prepare("DELETE FROM consults WHERE created_at < ?").bind(now() - days * 86400).run();
+  // 퀴즈 경품: 발송 후 30일이 지나면 삭제 (광고·홍보 수신에 동의한 번호는 동의 철회 때까지 남김)
+  //            발송하지 않은 신청도 180일이 지나면 삭제 · 퀴즈 기록은 400일 보관
+  try {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM quiz_prizes WHERE status='sent' AND agree_ad=0 AND sent_at < ?").bind(now() - 30 * 86400),
+      env.DB.prepare("DELETE FROM quiz_prizes WHERE status='new' AND agree_ad=0 AND created_at < ?").bind(now() - days * 86400),
+      env.DB.prepare("DELETE FROM quiz_scores WHERE created_at < ?").bind(now() - 400 * 86400),
+    ]);
+  } catch (e) {}
   // 방문 기록은 400일(HITS_RETENTION_DAYS)까지만 보관해요.
   try { await env.DB.prepare("DELETE FROM hits WHERE ts < ?").bind(now() - Number(env.HITS_RETENTION_DAYS || 400) * 86400).run(); } catch (e) {}
 }
@@ -454,6 +543,37 @@ async function stats(env, days) {
       countries: R(J.countries).map(r => ({ country: r.country || "(알 수 없음)", activeUsers: r.u, sessions: r.s })),
     },
   };
+}
+
+// ---------- 영단어 스피드퀴즈 ----------
+const QUIZ_NICK = 10;
+const QUIZ_MIN_SEC = 8;      // 20문제를 이보다 빨리 끝낸 기록은 조작으로 보고 받지 않아요
+const QUIZ_PER_HOUR = 60;
+const QUIZ_SQL = [
+  `CREATE TABLE IF NOT EXISTS quiz_scores (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, time REAL NOT NULL,
+    hidden INTEGER NOT NULL DEFAULT 0, ip_hash TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  "CREATE INDEX IF NOT EXISTS idx_quiz_scores_time ON quiz_scores (hidden, time)",
+  "CREATE INDEX IF NOT EXISTS idx_quiz_scores_ip ON quiz_scores (ip_hash, created_at)",
+  `CREATE TABLE IF NOT EXISTS quiz_prizes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, time REAL NOT NULL, phone TEXT NOT NULL,
+    agree_ad INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'new',
+    ip_hash TEXT NOT NULL, consent_at INTEGER NOT NULL, created_at INTEGER NOT NULL, sent_at INTEGER)`,
+  "CREATE UNIQUE INDEX IF NOT EXISTS idx_quiz_prizes_phone ON quiz_prizes (phone)",
+];
+let quizReady = false;
+async function ensureQuiz(env) {
+  if (quizReady) return;
+  await env.DB.batch(QUIZ_SQL.map(q => env.DB.prepare(q)));
+  quizReady = true;
+}
+// 경품 기준 시간(초): Cloudflare 변수 QUIZ_PRIZE_SEC 로 바꿀 수 있어요 (wrangler.toml)
+function quizPrizeSec(env) { const v = Number(env.QUIZ_PRIZE_SEC); return v > 0 ? v : 40; }
+async function quizTop(env) {
+  const { results } = await env.DB.prepare(
+    "SELECT name, MIN(time) AS time FROM quiz_scores WHERE hidden=0 GROUP BY name ORDER BY time ASC, MIN(id) ASC LIMIT 3"
+  ).all();
+  return results;
 }
 
 // ---------- 도우미 ----------
