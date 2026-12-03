@@ -107,6 +107,17 @@
   .p2 .block{height:72px;background:#d7dde8}
   .p3 .block{height:56px;background:#f3c9a0}
   .board-title{display:flex;justify-content:space-between;align-items:center}
+  /* 첫 화면에서 '순위 보기' → 화면을 덮는 팝업, 오른쪽 위 X로 닫기 */
+  .xbtn{display:none}
+  #board.modal{position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(100% - 32px);max-width:400px;
+               max-height:calc(100% - 40px);overflow:auto;padding-top:22px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  #board.modal .board-title{padding-right:44px}
+  #board.modal .xbtn{display:grid;place-items:center;position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;
+                     background:#eef1f7;color:var(--ink);font-size:20px;font-weight:900;cursor:pointer}
+  #board.modal #retry{display:none}
+  #board.modal .board-note{display:block}
+  .board-note{display:none;margin:10px 0 0;font-size:12.5px;color:var(--muted);text-align:center}
+  .dim{position:fixed;inset:0;z-index:40;background:rgba(10,18,40,.6)}
   .board-title h2{margin:0;font-size:18px}
   .badge{font-size:11px;padding:4px 8px;border-radius:99px;background:#eef1f7;color:var(--muted);font-weight:700}
   .empty{color:var(--muted);text-align:center;font-size:14px;padding:16px 0}
@@ -262,11 +273,14 @@
 
   <!-- 순위 -->
   <section id="board" class="card hidden">
-    <div class="board-title"><h2>🏆 명예의 전당</h2><span class="badge" id="boardMode">이 기기 기록</span></div>
+    <button class="xbtn" id="boardClose" type="button" aria-label="닫기">✕</button>
+    <div class="board-title"><h2>🏆 명예의 전당</h2><span class="badge" id="boardMode">전체 순위</span></div>
     <div class="podium" id="podium"></div>
     <div class="empty hidden" id="boardEmpty">아직 기록이 없어요. 첫 1위에 도전!</div>
+    <p class="board-note">☕ 매달 말일 기준 1·2·3위에게 커피 쿠폰</p>
     <button id="retry" class="btn yellow">다시 도전</button>
   </section>
+  <div class="dim hidden" id="dim"></div>
 
   <div class="foot"><a href="/" style="color:inherit">학종파이터</a> · <a href="/privacy/" style="color:inherit">개인정보처리방침</a></div>
 </div>
@@ -304,6 +318,7 @@ const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Mat
 let qs=[], qi=0, startT=0, penalty=0, wrongTotal=0, firstTry=0, triedWrong=false, tick=null, nick="", missed=new Set();
 
 function show(...ids){
+  if($("board").classList.contains("modal")) closeBoard();
   ["start","game","result","prize","board"].forEach(s=>$(s).classList.toggle("hidden",!ids.includes(s)));
   document.body.classList.toggle("playing", ids.includes("game"));   // 문제 풀 때는 한 화면에 다 보이게 머리줄을 숨김
   if(ids.includes("game")) window.scrollTo(0,0);
@@ -466,7 +481,7 @@ async function finish(){
 }
 
 /* ===== 기록 저장·불러오기 ===== */
-function monthText(){ return (new Date().getMonth()+1)+"월 순위"; }
+function monthText(){ return (new Date().getMonth()+1)+"월 전체 순위"; }
 function localAll(){ try{ return JSON.parse(localStorage.getItem("hf_scores")||"[]"); }catch(e){ return []; } }
 function localSave(arr){ try{ localStorage.setItem("hf_scores", JSON.stringify(arr.slice(0,100))); }catch(e){} }
 const byTime = (a,b)=>a.time-b.time;
@@ -486,18 +501,28 @@ async function saveScore(rec){
 }
 
 async function loadTop(){
-  if(SCORE_API){
-    if(remoteTop){ const t=remoteTop; remoteTop=null; $("boardMode").textContent=monthText(); return t; }
-    try{ const r=await fetch(SCORE_API+"/api/quiz/top"); const j=await r.json(); if(j.prize_sec) setPrizeSec(j.prize_sec); $("boardMode").textContent=monthText(); return j.top||[]; }
-    catch(e){}
-  }
-  $("boardMode").textContent="이 기기 기록";
-  return localAll().sort(byTime).slice(0,3);
+  // 순위는 모든 참가자가 함께 보는 서버 기록만 보여 줘요 (이 기기 기록으로 대신하지 않음)
+  if(remoteTop){ const t=remoteTop; remoteTop=null; $("boardMode").textContent=monthText(); return t; }
+  const ctl = ("AbortController" in window) ? new AbortController() : null;
+  const timer = ctl ? setTimeout(()=>ctl.abort(), 8000) : null;
+  try{
+    const r = await fetch(SCORE_API+"/api/quiz/top", ctl ? {signal:ctl.signal} : {});
+    const j = await r.json();
+    if(j.prize_sec) setPrizeSec(j.prize_sec);
+    $("boardMode").textContent = monthText();
+    return j.top || [];
+  }catch(e){
+    $("boardMode").textContent = "전체 순위";
+    return null;   // 불러오지 못함
+  }finally{ if(timer) clearTimeout(timer); }
 }
 
 async function renderBoard(){
-  const top = await loadTop();
   const pod=$("podium"); pod.innerHTML="";
+  $("boardEmpty").textContent="순위를 불러오는 중…"; $("boardEmpty").classList.remove("hidden");
+  let top = await loadTop();
+  if(top===null){ $("boardEmpty").textContent="순위를 불러오지 못했어요. 잠시 후 다시 열어 주세요."; return; }
+  $("boardEmpty").textContent="이번 달 첫 기록이 아직 없어요. 첫 1위에 도전!";
   $("boardEmpty").classList.toggle("hidden", top.length>0);
   [1,0,2].forEach(i=>{
     const r=top[i]; if(!r) return;
@@ -541,7 +566,12 @@ try{ const t=localStorage.getItem("hf_tts"); if(t==="0") $("ttsOn").checked=fals
 $("ttsOn").onchange=()=>{ try{ localStorage.setItem("hf_tts",$("ttsOn").checked?"1":"0"); }catch(e){} };
 $("go").onclick=startGame;
 $("nick").addEventListener("keydown",e=>{ if(e.key==="Enter") startGame(); });
-$("seeBoard").onclick=()=>{ show("start","board"); renderBoard(); };
+function openBoard(){ $("board").classList.add("modal"); $("board").classList.remove("hidden"); $("dim").classList.remove("hidden"); document.body.style.overflow="hidden"; renderBoard(); }
+function closeBoard(){ $("board").classList.remove("modal"); $("board").classList.add("hidden"); $("dim").classList.add("hidden"); document.body.style.overflow=""; }
+$("seeBoard").onclick=openBoard;
+$("boardClose").onclick=closeBoard;
+$("dim").onclick=closeBoard;
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && $("board").classList.contains("modal")) closeBoard(); });
 $("retry").onclick=()=>{ show("start"); anna("annaStart","hello","Again? You can do it!"); window.scrollTo(0,0); };
 try{ const s=localStorage.getItem("hf_nick"); if(s) $("nick").value=s; }catch(e){}
 </script>
