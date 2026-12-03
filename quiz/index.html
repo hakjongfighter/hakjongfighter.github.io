@@ -117,6 +117,9 @@
   #board.modal #retry{display:none}
   #board.modal .board-note{display:block}
   .board-note{display:none;margin:10px 0 0;font-size:12.5px;color:var(--muted);text-align:center}
+  .sound-note{margin:14px 0 0;font-size:13px;line-height:1.6;color:var(--muted);background:#f5f7fb;border-radius:12px;padding:10px 12px;word-break:keep-all}
+  .sound-note.warn{background:#fff1e6;color:#9a3412;font-weight:700}
+  .openchrome{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:99px;background:var(--ink);color:#fff;font-weight:800;text-decoration:none}
   .dim{position:fixed;inset:0;z-index:40;background:rgba(10,18,40,.6)}
   .board-title h2{margin:0;font-size:18px}
   .badge{font-size:11px;padding:4px 8px;border-radius:99px;background:#eef1f7;color:var(--muted);font-weight:700}
@@ -202,6 +205,8 @@
         <li>📚 한 판 = <span class="lv lv1">기본</span> 7 · <span class="lv lv2">중급</span> 7 · <span class="lv lv3">수능</span> 7문제</li>
         <li>🏆 걸린 시간이 짧은 순서로 1·2·3위 공개 · 순위는 <b>매달 1일에 새로 시작</b></li>
       </ul>
+      <p class="sound-note" id="soundNote">🔇 인스타그램·카카오톡·네이버 앱 안에서 링크를 열었다면 단어 발음 음성을 들을 수 없어요. 다른 브라우저로 열면 단어 발음도 들을 수 있어요.
+        <a class="openchrome hidden" id="openChrome" href="#">크롬으로 열기</a></p>
     </div>
   </section>
 
@@ -560,7 +565,15 @@ $("prizeSubmit").onclick = async ()=>{
   }catch(e){ msg.style.color="var(--bad)"; msg.textContent="신청에 실패했어요. 다시 시도해 주세요."; $("prizeSubmit").disabled=false; }
 };
 
-if(!TTS){ $("say").style.display="none"; $("ttsRow").style.display="none"; }
+if(!TTS){
+  $("say").style.display="none"; $("ttsRow").style.display="none";
+  $("soundNote").classList.add("warn");   // 지금 이 화면은 발음을 못 들으니 안내를 강조
+  if(/Android/i.test(navigator.userAgent)){   // 안드로이드 앱 안 브라우저 → 크롬으로 바로 열기
+    const a=$("openChrome");
+    a.href="intent://"+location.host+location.pathname+location.search+"#Intent;scheme=https;package=com.android.chrome;end";
+    a.classList.remove("hidden");
+  }
+}
 $("say").onclick=()=>say(qs[qi].w);
 try{ const t=localStorage.getItem("hf_tts"); if(t==="0") $("ttsOn").checked=false; }catch(e){}
 $("ttsOn").onchange=()=>{ try{ localStorage.setItem("hf_tts",$("ttsOn").checked?"1":"0"); }catch(e){} };
