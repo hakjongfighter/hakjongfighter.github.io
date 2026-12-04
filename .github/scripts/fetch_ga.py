@@ -185,7 +185,8 @@ def main():
                                               in_list_filter=Filter.InListFilter(values=["/", "/index.html"])))
         out = {"ranges": {k: [a.strftime("%Y%m%d"), b.strftime("%Y%m%d")] for k, (a, b) in spans.items()}}
         keys = list(spans)
-        for name, flt in (("home", both(KR, home)), ("blog", BLOG)):
+        quiz = both(begins("pagePath", "/quiz/"), FilterExpression(not_expression=begins("pagePath", "/quiz/admin")))
+        for name, flt in (("home", both(KR, home)), ("blog", BLOG), ("quiz", both(KR, quiz))):
             got = {k: {"users": 0, "views": 0} for k in keys}
             for chunk in (keys[:4], keys[4:]):                   # GA4는 한 번에 날짜 범위 4개까지
                 rngs = [DateRange(start_date=str(spans[k][0]), end_date=str(spans[k][1]), name=k) for k in chunk]

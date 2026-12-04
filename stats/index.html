@@ -237,8 +237,8 @@ a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{o
     <p class="when" style="margin:-4px 0 0">▲▼는 바로 앞 28일과 비교한 변화예요.</p>
 
     <section class="card" id="periodCard" hidden>
-      <h2>랜딩페이지 · 블로그 방문</h2>
-      <p class="d">기간별 방문자 수예요. 아래 작은 숫자는 페이지를 연 횟수예요. 이번 주는 월요일부터 세요.</p>
+      <h2>랜딩페이지 · 블로그 · 퀴즈 방문</h2>
+      <p class="d">기간별 방문자 수예요. 아래 작은 숫자는 페이지를 연 횟수예요. 이번 주는 월요일부터 세요. 한 사람이 여러 곳을 보면 칸마다 세어져서, 세 칸을 더하면 위 방문자 수보다 클 수 있어요.</p>
       <div id="periods"></div>
     </section>
 
@@ -665,13 +665,13 @@ a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{o
       var PL = [['today', '오늘'], ['yesterday', '어제'], ['week', '이번 주'], ['month', '이번 달'], ['last_month', '저번 달']];
       var rng = function (k) { var r = (PR.ranges || {})[k]; if (!r) return ''; var a = (+r[0].slice(4, 6)) + '/' + (+r[0].slice(6, 8)), b = (+r[1].slice(4, 6)) + '/' + (+r[1].slice(6, 8)); return a === b ? a : a + '~' + b; };
       var tb = el('table', 'ptab'), th = el('thead'), hr = el('tr');
-      ['기간', '랜딩페이지', '블로그'].forEach(function (x) { hr.appendChild(el('th', null, x)); });
+      ['기간', '랜딩페이지', '블로그', '퀴즈'].forEach(function (x) { hr.appendChild(el('th', null, x)); });
       th.appendChild(hr); tb.appendChild(th);
       var body = el('tbody');
       PL.forEach(function (p) {
         var tr = el('tr', p[0] === 'today' ? 'hl' : '');
         var c0 = el('td', null, p[1]); c0.appendChild(el('small', null, rng(p[0]))); tr.appendChild(c0);
-        ['home', 'blog'].forEach(function (g) {
+        ['home', 'blog', 'quiz'].forEach(function (g) {
           var v = ((PR[g] || {})[p[0]]) || { users: 0, views: 0 };
           var td = el('td'); td.append(el('b', null, nf.format(Math.round(+v.users || 0)) + '명'), el('span', null, '열람 ' + nf.format(Math.round(+v.views || 0)) + '번'));
           tr.appendChild(td);
@@ -967,12 +967,12 @@ a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{o
   function mergePeriods(o, g) {
     var po = o && o.periods, pg = g && g.periods, first = o && o.first_day;
     if (!po || !pg) return po || pg || null;
-    var out = { ranges: po.ranges, home: {}, blog: {} }, fromGa = [];
+    var out = { ranges: po.ranges, home: {}, blog: {}, quiz: {} }, fromGa = [];
     var NM = { today: '오늘', yesterday: '어제', week: '이번 주', month: '이번 달', last_month: '저번 달' };
     Object.keys(po.ranges).forEach(function (k) {
       var own = !!first && first <= po.ranges[k][0];
       if (!own) fromGa.push(NM[k] || k);
-      ['home', 'blog'].forEach(function (grp) { out[grp][k] = (own ? po : pg)[grp][k] || { users: 0, views: 0 }; });
+      ['home', 'blog', 'quiz'].forEach(function (grp) { out[grp][k] = ((own ? po : pg)[grp] || {})[k] || { users: 0, views: 0 }; });
     });
     if (!own_all(fromGa)) out.note = (first ? '자체 집계가 ' + md(first) + '부터 쌓여서, ' : '자체 집계가 아직 비어 있어서, ') + fromGa.join('·') + ' 기간은 GA4 값이에요. GA4는 몇 시간 늦게 반영돼요.';
     return out;
@@ -1037,11 +1037,11 @@ a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{o
       }
       // 기간별 방문: 두 집계가 모두 그 기간을 덮을 때만 비교
       if (o.periods && g.periods && o.first_day) {
-        var PN = { yesterday: '어제', week: '이번 주', month: '이번 달', last_month: '저번 달' }, GN = { home: '랜딩페이지', blog: '블로그' };
+        var PN = { yesterday: '어제', week: '이번 주', month: '이번 달', last_month: '저번 달' }, GN = { home: '랜딩페이지', blog: '블로그', quiz: '퀴즈' };
         Object.keys(PN).forEach(function (k) {
           if (!(o.first_day <= o.periods.ranges[k][0])) return;
-          ['home', 'blog'].forEach(function (grp) {
-            var a = Math.round(+((o.periods[grp][k] || {}).users) || 0), b = Math.round(+((g.periods[grp][k] || {}).users) || 0);
+          ['home', 'blog', 'quiz'].forEach(function (grp) {
+            var a = Math.round(+(((o.periods[grp] || {})[k] || {}).users) || 0), b = Math.round(+(((g.periods[grp] || {})[k] || {}).users) || 0);
             if (far(a, b)) add('info', '참고', PN[k] + ' ' + GN[grp] + ' 방문자: 자체 ' + a + '명 · GA4 ' + b + '명으로 달라요.', '화면에는 자체 집계 값을 썼어요.');
           });
         });

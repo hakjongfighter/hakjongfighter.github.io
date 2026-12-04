@@ -530,7 +530,8 @@ async function stats(env, days) {
     week: [at(Y, Mo, Da - ((kd0.getUTCDay() + 6) % 7)), at(Y, Mo, Da)],   // 이번 주 월요일부터
     month: [at(Y, Mo, 1), at(Y, Mo, Da)], last_month: [at(Y, Mo - 1, 1), at(Y, Mo, 0)],
   };
-  const GROUPS = [["home", "path IN ('/', '/index.html')"], ["blog", "path LIKE '/blog/%'"]];
+  const GROUPS = [["home", "path IN ('/', '/index.html')"], ["blog", "path LIKE '/blog/%'"],
+    ["quiz", "path LIKE '/quiz/%' AND path NOT LIKE '/quiz/admin%'"]];
   for (const [k, [a, b]] of Object.entries(spans)) for (const [g, cond] of GROUPS)
     J.periods[g + "|" + k] = Q(`SELECT COUNT(DISTINCT vid) u, SUM(type='pv') pv FROM hits WHERE ${KR} AND day BETWEEN ? AND ? AND ${cond}`, ymd(a), ymd(b));
 
@@ -566,7 +567,7 @@ async function stats(env, days) {
   const param = key => R(J.params[key]).map(r => ({ eventName: r.name, ["customEvent:" + key]: String(r.v), eventCount: r.c }));
   const sm = i => R(i).map(r => ({ sessionSourceMedium: r.sm, sessions: r.s }));
 
-  const periods = { ranges: {}, home: {}, blog: {} };
+  const periods = { ranges: {}, home: {}, blog: {}, quiz: {} };
   for (const [k, [a, b]] of Object.entries(spans)) {
     periods.ranges[k] = [ymd(a), ymd(b)];
     for (const [g] of GROUPS) { const r = one(J.periods[g + "|" + k]); periods[g][k] = { users: r.u || 0, views: r.pv || 0 }; }
