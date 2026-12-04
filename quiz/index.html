@@ -189,7 +189,7 @@
     <div class="prize-banner">🎁 <b><span class="prizeSec">40</span>초 이내</b>로 성공한 <b>모든 학생</b>에게 스트레스 해소용 귀여운 <b>말랑이</b>를 보내 드려요!<br>
       ☕ 매달 말일 기준 <b>1·2·3위</b> 학생에게는 <b>커피 쿠폰</b>을 보내 드려요!<br>
       <small>경품 발송을 위해 휴대전화번호를 받으며, 광고·홍보 연락은 따로 동의한 분께만 보냅니다.</small></div>
-    <p class="keyrule">❌ 틀리면 <b>맞을 때까지 다시 고르기</b></p>
+    <p class="keyrule">❌ 틀리면 <b>+3초</b> 벌점, 맞을 때까지 다시 고르기</p>
     <input id="nick" type="text" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off">
     <div class="btnrow">
       <button id="go" class="btn yellow">시작하기</button>
@@ -232,7 +232,7 @@
     <div class="result-big" id="rTime">0.0초</div>
     <div class="result-row">
       <div class="stat"><b id="rFirst">0</b><span>한 번에 맞힘</span></div>
-      <div class="stat"><b id="rWrong">0</b><span>오답</span></div>
+      <div class="stat"><b id="rWrong">0</b><span>오답(+3초)</span></div>
     </div>
     <div class="myrank" id="rRank"></div>
     <details class="review" id="reviewBox">
@@ -297,7 +297,7 @@
    전체 순위(모든 참가자 공유)를 쓰려면 아래에 Google Apps Script 웹앱 주소를 넣습니다.
    비워 두면 이 기기(브라우저)에 저장된 기록으로 순위를 보여 줍니다. */
 const SCORE_API = "https://hakjongfighter-blog-api.avecvalse.workers.dev";
-const PENALTY = 0; // 오답 벌점(초) — 벌점 없음
+const PENALTY = 3; // 오답 벌점(초)
 let PRIZE_SEC = 40; // 서버 설정(QUIZ_PRIZE_SEC)을 받아 바뀜
 
 /* 단어장은 words.js (WORDS: [단어, 뜻, 난이도], SYN: 비슷한 뜻 묶음) */
@@ -458,7 +458,7 @@ function answer(btn,o){
     if(q.ow && q.ow[o]) q.picks.push(q.ow[o]);
     triedWrong=true; penalty+=PENALTY; wrongTotal++; missed.add(q.w+" — "+q.m);
     const w = pick(BAD); anna("annaGame", w[0], w[1], "bad");
-    $("penalty").textContent="다시 골라 보세요!";
+    $("penalty").textContent="+"+PENALTY+"초!";
     $("qcard").classList.remove("shake"); void $("qcard").offsetWidth; $("qcard").classList.add("shake");
   }
 }
