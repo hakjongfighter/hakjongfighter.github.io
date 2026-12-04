@@ -337,6 +337,7 @@ function startGame(){
   if(!nick){ $("nick").focus(); $("nick").classList.add("shake"); setTimeout(()=>$("nick").classList.remove("shake"),300); return; }
   try{ localStorage.setItem("hf_nick",nick); }catch(e){}
   qs = makeQuestions(); log=[];
+  if(SCORE_API) try{ fetch(SCORE_API+"/api/quiz/start",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}",keepalive:true}).catch(()=>{}); }catch(e){}
   qi=0; penalty=0; wrongTotal=0; firstTry=0; missed=new Set();
   show("game");
   anna("annaGame","present","Let's go! Pick the meaning.");

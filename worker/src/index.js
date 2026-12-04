@@ -9,6 +9,7 @@
 //   POST /api/t         자체 방문 집계 (assets/hf-track.js가 보냄 · IP 주소는 저장 안 함)
 //   GET  /api/quiz/top                  영단어 스피드퀴즈 1~3위, 경품 기준 시간
 //   POST /api/quiz/score {name,time}    퀴즈 기록 저장 → 내 순위
+//   POST /api/quiz/start                퀴즈 시작 기록 (시각 + IP를 되돌릴 수 없게 바꾼 값)
 //   POST /api/quiz/answers {time, answers:[[단어,난이도,한번에맞힘,ms,"오답1|오답2"],…]}  문제별 풀이 기록(익명 통계)
 //   POST /api/quiz/prize {name,time,phone,agree_prize,agree_age,agree_ad}  말랑이 경품 신청
 // 관리자 API (헤더 Authorization: Bearer <방문 현황 비밀번호 STATS_PASSWORD>)
@@ -17,6 +18,7 @@
 //   GET  /api/admin/consults?status=new|contacted|done
 //   POST /api/admin/consults/<id>  {action: new|contacted|done|memo|delete, memo}
 //   GET  /api/admin/quiz?status=new|sent   경품 신청 목록 · POST /api/admin/quiz/<id> {action: sent|new|delete}
+//   GET  /api/admin/quiz-starts?days=14  날짜별 시작·완주 수, 방문자별 하루 시도 횟수, 최근 시작 기록
 //   GET  /api/admin/quiz-stats?days=30   정답·오답 통계 (가장 많이 틀린 단어, 난이도별 정답률, 자주 고른 오답)
 //   POST /api/admin/quiz-score/<id> {action: delete}  부적절한 닉네임 기록 지우기
 //   GET  /api/admin/stats?days=28   자체 방문 집계 요약 (방문 현황 페이지용 · STATS_PASSWORD 해시로도 열림)
@@ -183,6 +185,13 @@ async function route(request, env, url) {
       ).bind(monthStart(), time, name).first();
       return json({ rank: r + 1, top: await quizTop(env), prize_sec: prizeSec, month: monthLabel(), prize: time <= prizeSec || r + 1 <= 3 });
     }
+    if (m === "POST" && p === "/api/quiz/start") {
+      // 시작 버튼을 누를 때마다 남겨요. IP 주소 자체는 저장하지 않고 되돌릴 수 없게 바꾼 값만 남겨요.
+      const ip = await ipHash(request, env), t = now(), day = kstDay(t);
+      const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM quiz_starts WHERE ip_hash=? AND day=?").bind(ip, day).first();
+      if (n < 500) await env.DB.prepare("INSERT INTO quiz_starts (day, ip_hash, created_at) VALUES (?,?,?)").bind(day, ip, t).run();
+      return json({ ok: true });
+    }
     if (m === "POST" && p === "/api/quiz/answers") {
       // 이름·연락처와 연결하지 않는 익명 기록이에요. 한 판(21문제)을 끝냈을 때 한 번에 받아요.
       const d = await body(request);
@@ -287,6 +296,28 @@ async function route(request, env, url) {
       else throw err(400, "bad_action");
       return json({ ok: true });
     }
+    if (m === "GET" && p === "/api/admin/quiz-starts") {
+      const days = Math.max(1, Math.min(90, Number(url.searchParams.get("days")) || 14));
+      const from = now() - days * 86400, today = kstDay(now());
+      const q = (sql, ...b) => env.DB.prepare(sql).bind(...b);
+      const [daily, done, people, recent, names] = await env.DB.batch([
+        q("SELECT day, COUNT(*) starts, COUNT(DISTINCT ip_hash) people FROM quiz_starts WHERE created_at >= ? GROUP BY day ORDER BY day DESC", from),
+        q("SELECT day, COUNT(DISTINCT game) finished FROM quiz_answers WHERE created_at >= ? GROUP BY day", from),
+        q("SELECT ip_hash, COUNT(*) tries, MIN(created_at) first_at, MAX(created_at) last_at FROM quiz_starts WHERE day=? GROUP BY ip_hash ORDER BY tries DESC LIMIT 50", today),
+        q("SELECT ip_hash, created_at FROM quiz_starts ORDER BY id DESC LIMIT 60"),
+        q("SELECT ip_hash, name, MIN(time) best, COUNT(*) n FROM quiz_scores WHERE created_at >= ? GROUP BY ip_hash, name", from),
+      ]);
+      const fin = Object.fromEntries(done.results.map(r => [r.day, r.finished]));
+      const nick = {};   // 같은 방문자가 남긴 닉네임 (완주해서 기록을 남긴 경우만)
+      for (const r of names.results) (nick[r.ip_hash] ||= []).push(r.name);
+      const id = h => h.slice(0, 6);
+      return json({
+        days, today,
+        daily: daily.results.map(r => ({ day: r.day, starts: r.starts, people: r.people, finished: fin[r.day] || 0 })),
+        today_people: people.results.map(r => ({ visitor: id(r.ip_hash), tries: r.tries, first_at: r.first_at, last_at: r.last_at, names: (nick[r.ip_hash] || []).slice(0, 3) })),
+        recent: recent.results.map(r => ({ visitor: id(r.ip_hash), at: r.created_at, names: (nick[r.ip_hash] || []).slice(0, 2) })),
+      });
+    }
     if (m === "GET" && p === "/api/admin/quiz-stats") {
       const days = Math.max(1, Math.min(400, Number(url.searchParams.get("days")) || 30));
       const from = now() - days * 86400;
@@ -371,6 +402,7 @@ async function purgeOld(env) {
       env.DB.prepare("DELETE FROM quiz_prizes WHERE status='new' AND agree_ad=0 AND created_at < ?").bind(now() - days * 86400),
       env.DB.prepare("DELETE FROM quiz_scores WHERE created_at < ?").bind(now() - 400 * 86400),
       env.DB.prepare("DELETE FROM quiz_answers WHERE created_at < ?").bind(now() - 400 * 86400),
+      env.DB.prepare("DELETE FROM quiz_starts WHERE created_at < ?").bind(now() - 400 * 86400),
     ]);
   } catch (e) {}
   // 방문 기록은 400일(HITS_RETENTION_DAYS)까지만 보관해요.
@@ -635,6 +667,10 @@ const QUIZ_SQL = [
   "CREATE INDEX IF NOT EXISTS idx_quiz_answers_time ON quiz_answers (created_at)",
   "CREATE INDEX IF NOT EXISTS idx_quiz_answers_word ON quiz_answers (word, created_at)",
   "CREATE INDEX IF NOT EXISTS idx_quiz_answers_ip ON quiz_answers (ip_hash, created_at)",
+  `CREATE TABLE IF NOT EXISTS quiz_starts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, ip_hash TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  "CREATE INDEX IF NOT EXISTS idx_quiz_starts_day ON quiz_starts (day, ip_hash)",
+  "CREATE INDEX IF NOT EXISTS idx_quiz_starts_time ON quiz_starts (created_at)",
   "DROP INDEX IF EXISTS idx_quiz_prizes_phone",
   "CREATE INDEX IF NOT EXISTS idx_quiz_prizes_phone_month ON quiz_prizes (phone, created_at)",
 ];
