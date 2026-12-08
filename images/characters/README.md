@@ -8,9 +8,9 @@
 |---|---|---|---|
 | blueprint.png | 빛나는 설계도를 펼쳐 봄 | 학생부 설계, 로드맵, 1년 계획 | course-request-checklist |
 | books-thumbsup.png | 책 더미 + 엄지척 | 독서, 추천 도서 | |
-| books-thumbsup-2.png | 책 더미 + 엄지척 (웃는 얼굴) | 독서, 탐구 자료 | |
+| books-thumbsup-2.png | 책 더미 + 엄지척 (웃는 얼굴) | 독서, 탐구 자료 | research-data-sources |
 | reading-heart.png | 앉아서 하트 책 읽기 | 독서활동, 인문 계열 | |
-| reading-cross.png | 책상다리로 책 읽기 | 독서, 공부법 | |
+| reading-cross.png | 책상다리로 책 읽기 | 독서, 공부법 | unit-keyword-topic |
 | present-book.png | 책 옆에서 설명하는 손짓 | 개념 설명, 기초 안내 | three-lenses |
 | idea.png | 전구를 들고 달림 | 탐구 주제, 아이디어, 질문 | interview-two-types |
 | thinking.png | 턱 괴고 고민 | 고민 상담, Q&A, 헷갈리는 것 | seteuk-myths |
@@ -68,6 +68,6 @@
 | 57_point_down.png | 아래를 가리킴 | 아래 링크, 더보기, 설명란 안내 | |
 | 58_checklist_check.png | 체크리스트에 체크 | 점검표, 할 일 정리 | |
 | 59_megaphone.png | 확성기로 외침 | 공지, 중요 발표, 새 소식 | |
-| 60_map_guide.png | 지도 들고 길 안내 | 로드맵, 입시 길잡이 | |
+| 60_map_guide.png | 지도 들고 길 안내 | 로드맵, 입시 길잡이 | career-change-subjects |
 
 썸네일 만들기: `.github/scripts/make_thumb.py` (사용법은 파일 맨 위에 있어요)
