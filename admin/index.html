@@ -63,6 +63,41 @@ h2.sec small{font-weight:500;margin-left:6px}
 .who .pz.new{background:#FFF1C7;color:#8A5A00}.who .pz.sent{background:#DCFCE7;color:#166534}.who .pz.no{background:#EEF1F7;color:#8A93AE}
 .who .more{display:block;width:100%;font:inherit;font-size:13px;font-weight:700;color:var(--navy);background:none;border:0;padding:10px 0;cursor:pointer}
 .who .em{color:var(--muted);font-size:13px;text-align:center;padding:14px 0}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:6px 2px 10px}
+.head h2{margin:0;font-size:20px;font-weight:900}.head p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.seg button{font:inherit;font-size:13.5px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:7px 14px;cursor:pointer}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.seg button .n{opacity:.7;margin-left:4px;font-weight:700}
+.it{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 10px}
+.it .m{font-size:12.5px;color:var(--muted)}
+.it .nm{font-size:17px;font-weight:900;margin:2px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.it dl{display:grid;grid-template-columns:76px 1fr;gap:5px 10px;margin:8px 0 12px;font-size:14px}
+.it dt{color:var(--muted)}.it dd{margin:0;white-space:pre-wrap;word-break:break-word}
+.it .body{font-size:15px;white-space:pre-wrap;word-break:break-word;margin:6px 0 12px}
+.it a.tel{display:inline-block;font-size:19px;font-weight:900;color:var(--navy);text-decoration:none;border-bottom:2px solid var(--yellow);margin:2px 0 8px}
+.tag{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.tag.y{background:#FFF1C7;color:#8A5A00}.tag.g{background:#DCFCE7;color:#166534}.tag.s{background:#EEF1F7;color:#6B7280}.tag.b{background:#E4E9F7;color:var(--navy)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.acts button{font:inherit;font-size:13.5px;font-weight:800;border-radius:10px;padding:9px 14px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--navy);min-height:40px}
+.acts button.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.acts button.del{color:var(--red);border-color:#F3C9B6;margin-left:auto}
+.acts button.del.arm{background:var(--red);color:#fff;border-color:var(--red)}
+.it textarea{width:100%;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:56px;margin-top:10px;resize:vertical}
+.msg{font-size:13px;color:var(--muted);margin:4px 2px 10px;min-height:18px}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:16px;color:var(--muted);text-align:center;padding:26px 10px;font-size:14px}
+.rows{background:#fff;border:1px solid var(--line);border-radius:16px;padding:2px 14px;margin:0 0 10px}
+.rows .r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #EEF1F7;font-size:14px}
+.rows .r:last-child{border-bottom:0}
+.rows .r b{font-weight:800}.rows .r span{color:var(--muted);font-size:13px;text-align:right}
+.rows .r button{font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:8px;padding:5px 9px;cursor:pointer}
+.rk{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#EEF1F7;font-size:12px;font-weight:900;margin-right:8px}
+.rk.r1{background:var(--yellow)}
+h3.sub{font-size:14px;color:var(--muted);font-weight:800;margin:20px 2px 8px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
+.kp div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.kp b{display:block;font-size:20px;font-weight:900}.kp span{font-size:12px;color:var(--muted)}
 .load{color:var(--muted);text-align:center;padding:40px 0}
 @media (max-width:520px){.grid{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}.todo b{font-size:22px}}
 </style>
@@ -73,9 +108,9 @@ h2.sec small{font-weight:500;margin-left:6px}
   <nav id="tabs">
     <button data-t="dash" class="on">대시보드</button>
     <button data-t="stats" data-src="/stats/">방문 현황</button>
-    <button data-t="consult" data-src="/blog/admin/consult/">상담 신청<span class="bd" id="bdConsult" hidden></span></button>
-    <button data-t="quiz" data-src="/quiz/admin/">퀴즈<span class="bd" id="bdQuiz" hidden></span></button>
-    <button data-t="comments" data-src="/blog/admin/">댓글<span class="bd" id="bdComments" hidden></span></button>
+    <button data-t="consult">상담 신청<span class="bd" id="bdConsult" hidden></span></button>
+    <button data-t="quiz">퀴즈<span class="bd" id="bdQuiz" hidden></span></button>
+    <button data-t="comments">댓글<span class="bd" id="bdComments" hidden></span></button>
   </nav>
 </header>
 
@@ -132,9 +167,34 @@ h2.sec small{font-weight:500;margin-left:6px}
   <div class="load" id="loading" hidden>불러오는 중…</div>
 </div></section>
 <section class="pane" id="p-stats" hidden></section>
-<section class="pane" id="p-consult" hidden></section>
-<section class="pane" id="p-quiz" hidden></section>
-<section class="pane" id="p-comments" hidden></section>
+<section class="pane scroll" id="p-consult" hidden><div class="wrap">
+  <div class="head"><div><h2>상담 신청</h2><p>신청 정보는 180일이 지나면 자동으로 지워져요. 끝난 신청은 바로 지워도 돼요.</p></div></div>
+  <div class="seg" data-for="consult"><button data-s="new" class="on">새 신청</button><button data-s="contacted">연락함</button><button data-s="done">완료</button></div>
+  <div class="msg" id="msgConsult"></div><div id="listConsult"></div>
+</div></section>
+<section class="pane scroll" id="p-quiz" hidden><div class="wrap">
+  <div class="head"><div><h2>영단어 퀴즈</h2><p id="quizNote">40초 이내는 말랑이, 이번 달 1~3위는 말일 기준 커피 쿠폰이에요.</p></div></div>
+  <div class="seg" data-for="quizView"><button data-v="prize" class="on">경품</button><button data-v="rank">순위·쿠폰</button><button data-v="stat">정답 통계</button><button data-v="start">시작 기록</button></div>
+  <div id="qvPrize">
+    <div class="seg" data-for="prize"><button data-s="new" class="on">발송 전</button><button data-s="sent">발송 완료</button></div>
+    <div class="msg" id="msgPrize"></div><div id="listPrize"></div>
+    <p class="msg">광고·홍보 문자는 ‘광고 동의’ 번호에만 보내고, 맨 앞에 (광고)와 수신 거부 방법을 적어 주세요. 발송 완료 30일 뒤 광고 미동의 번호는 자동으로 지워져요.</p>
+  </div>
+  <div id="qvRank" hidden>
+    <h3 class="sub">커피 쿠폰 대상 <small style="font-weight:500">이번 달은 진행 중이라 바뀔 수 있어요</small></h3><div id="listWin"></div>
+    <h3 class="sub">이번 달 순위 <small style="font-weight:500">부적절한 닉네임은 숨기기</small></h3><div id="listRank"></div>
+  </div>
+  <div id="qvStat" hidden>
+    <div class="seg" data-for="statDays"><button data-d="7">7일</button><button data-d="30" class="on">30일</button><button data-d="400">전체</button></div>
+    <div id="boxStat"></div>
+  </div>
+  <div id="qvStart" hidden><div id="boxStart"></div></div>
+</div></section>
+<section class="pane scroll" id="p-comments" hidden><div class="wrap">
+  <div class="head"><div><h2>블로그 댓글</h2><p>승인한 댓글만 블로그에 보여요.</p></div></div>
+  <div class="seg" data-for="comments"><button data-s="pending" class="on">승인 대기</button><button data-s="approved">공개 중</button><button data-s="rejected">거절됨</button></div>
+  <div class="msg" id="msgComments"></div><div id="listComments"></div>
+</div></section>
 
 <script>
 (function () {
@@ -166,7 +226,8 @@ h2.sec small{font-weight:500;margin-left:6px}
     $('dash').hidden = t !== 'dash';
     ['stats', 'consult', 'quiz', 'comments'].forEach(function (k) {
       var p = $('p-' + k); p.hidden = k !== t;
-      if (k === t && !p.firstChild) {
+      if (k === t && k !== 'stats' && tok) NATIVE[k]();
+      if (k === t && k === 'stats' && !p.firstChild) {
         var f = document.createElement('iframe');
         f.src = document.querySelector('#tabs button[data-t="' + k + '"]').dataset.src;
         f.title = k;
@@ -189,6 +250,160 @@ h2.sec small{font-weight:500;margin-left:6px}
   }
   [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.addEventListener('click', function () { show(b.dataset.t); }); });
   [].forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.addEventListener('click', function () { show(b.dataset.go); }); });
+
+
+  // ---------- 상담 신청 · 퀴즈 · 댓글 (관리자 비밀번호 한 번으로 바로 열림) ----------
+  function mk(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function post(path, body) { return fetch(API + path, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (r.status === 401) throw new Error('auth'); if (!r.ok) throw new Error('처리하지 못했어요 (' + r.status + ')'); return r.json(); }); }
+  function kst(t, withYear) { var k = new Date(t * 1000 + 9 * 3600e3); return (withYear ? k.getUTCFullYear() + '. ' : '') + (k.getUTCMonth() + 1) + '/' + k.getUTCDate() + ' ' + String(k.getUTCHours()).padStart(2, '0') + ':' + String(k.getUTCMinutes()).padStart(2, '0'); }
+  var telFmt = function (p) { return String(p).replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3'); };
+  function btn(label, cls, fn) { var b = mk('button', cls || null, label); b.type = 'button'; b.addEventListener('click', fn); return b; }
+  // 삭제는 두 번 눌러야 실행
+  function delBtn(fn) { var b = btn('삭제', 'del', function () { if (b.classList.contains('arm')) return fn(); b.classList.add('arm'); b.textContent = '한 번 더 누르면 삭제'; setTimeout(function () { b.classList.remove('arm'); b.textContent = '삭제'; }, 4000); }); return b; }
+  function fail(msgId, e) { if (e && e.message === 'auth') { tok = ''; ss('hf_admin', null); lockUp('비밀번호가 맞지 않아요.'); return; } $(msgId).textContent = (e && e.message) || '불러오지 못했어요.'; }
+  function segs(name, fn) {
+    var box = document.querySelector('.seg[data-for="' + name + '"]');
+    [].forEach.call(box.querySelectorAll('button'), function (b) { b.addEventListener('click', function () { [].forEach.call(box.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); }); fn(b.dataset); }); });
+  }
+  function rows(list, fmt, emptyText) {
+    var box = mk('div', 'rows');
+    if (!list.length) { var e = mk('div', 'empty', emptyText || '아직 기록이 없어요.'); return e; }
+    list.forEach(function (x) { var r = mk('div', 'r'), v = fmt(x); r.append.apply(r, v.map(function (n) { return typeof n === 'string' ? mk('span', null, n) : n; })); box.appendChild(r); });
+    return box;
+  }
+
+  // 상담 신청
+  var cS = 'new';
+  var CL = { 'new': '새 신청', contacted: '연락함', done: '완료' };
+  function loadConsult() {
+    $('msgConsult').textContent = '불러오는 중…';
+    call('/api/admin/consults?status=' + cS).then(function (d) {
+      var list = $('listConsult'), cs = d.consults || []; list.replaceChildren();
+      $('msgConsult').textContent = CL[cS] + ' ' + cs.length + '건';
+      if (!cs.length) list.appendChild(mk('div', 'empty', cS === 'new' ? '새 상담 신청이 없어요.' : '비어 있어요.'));
+      cs.forEach(function (c) {
+        var it = mk('div', 'it');
+        it.appendChild(mk('div', 'm', kst(c.created_at, true) + ' 신청'));
+        var nm = mk('div', 'nm', c.name || '(이름 없음)'); if (c.who) nm.appendChild(mk('span', 'tag b', c.who)); if (c.grade) nm.appendChild(mk('span', 'tag s', c.grade)); it.appendChild(nm);
+        var dl = mk('dl');
+        [['연락', [c.method, c.contact].filter(Boolean).join(' · ')], ['편한 시간', c.time_pref], ['관심 계열', c.track], ['상담 내용', c.topics], ['궁금한 점', c.question]].forEach(function (x) { if (x[1]) { dl.append(mk('dt', null, x[0]), mk('dd', null, x[1])); } });
+        it.appendChild(dl);
+        var memo = mk('textarea'); memo.placeholder = '메모 (예: 12/10 통화, 다음 주 상담 예약)'; memo.value = c.memo || '';
+        var acts = mk('div', 'acts');
+        var go = function (a) { return function () { post('/api/admin/consults/' + c.id, { action: a }).then(function () { refreshAll(); loadConsult(); }, function (e) { fail('msgConsult', e); }); }; };
+        if (cS !== 'contacted') acts.appendChild(btn('연락함으로', 'pri', go('contacted')));
+        if (cS !== 'done') acts.appendChild(btn('완료로', null, go('done')));
+        if (cS !== 'new') acts.appendChild(btn('새 신청으로', null, go('new')));
+        acts.appendChild(btn('메모 저장', null, function () { post('/api/admin/consults/' + c.id, { action: 'memo', memo: memo.value }).then(function () { $('msgConsult').textContent = c.name + ' 메모를 저장했어요.'; }, function (e) { fail('msgConsult', e); }); }));
+        acts.appendChild(delBtn(go('delete')));
+        it.append(memo, acts); list.appendChild(it);
+      });
+    }, function (e) { fail('msgConsult', e); });
+  }
+  segs('consult', function (d) { cS = d.s; loadConsult(); });
+
+  // 블로그 댓글
+  var mS = 'pending';
+  function loadComments() {
+    $('msgComments').textContent = '불러오는 중…';
+    call('/api/admin/comments?status=' + mS).then(function (d) {
+      var list = $('listComments'), cs = d.comments || []; list.replaceChildren();
+      $('msgComments').textContent = cs.length + '개';
+      if (!cs.length) list.appendChild(mk('div', 'empty', mS === 'pending' ? '승인을 기다리는 댓글이 없어요.' : '비어 있어요.'));
+      cs.forEach(function (c) {
+        var it = mk('div', 'it'), m = mk('div', 'm', kst(c.created_at, true) + ' · ');
+        var a = mk('a', null, c.post); a.href = '/blog/' + encodeURIComponent(c.post) + '/'; a.target = '_blank'; a.rel = 'noopener'; a.style.color = 'var(--navy)'; m.appendChild(a);
+        it.append(m, mk('div', 'nm', c.nick || '익명'), mk('div', 'body', c.body));
+        var rep = mk('textarea'); rep.placeholder = '운영자 답글 (비우고 저장하면 답글 삭제)'; rep.value = c.reply || '';
+        var acts = mk('div', 'acts');
+        var go = function (x) { return function () { post('/api/admin/comments/' + c.id, { action: x }).then(function () { refreshAll(); loadComments(); }, function (e) { fail('msgComments', e); }); }; };
+        if (mS !== 'approved') acts.appendChild(btn('승인', 'pri', go('approve')));
+        if (mS !== 'rejected') acts.appendChild(btn('거절', null, go('reject')));
+        acts.appendChild(btn('답글 저장', null, function () { post('/api/admin/comments/' + c.id, { action: 'reply', reply: rep.value }).then(function () { $('msgComments').textContent = '답글을 저장했어요.'; }, function (e) { fail('msgComments', e); }); }));
+        acts.appendChild(delBtn(go('delete')));
+        it.append(rep, acts); list.appendChild(it);
+      });
+    }, function (e) { fail('msgComments', e); });
+  }
+  segs('comments', function (d) { mS = d.s; loadComments(); });
+
+  // 영단어 퀴즈
+  var pS = 'new', qView = 'prize', statDays = 30;
+  var pct = function (a, b) { return b ? Math.round(a / b * 100) + '%' : '-'; };
+  var LV = { 1: '기본', 2: '중급', 3: '수능' };
+  function loadQuiz() {
+    $('msgPrize').textContent = '불러오는 중…';
+    call('/api/admin/quiz?status=' + pS).then(function (j) {
+      var sec = Number(j.prize_sec) || 40;
+      $('quizNote').textContent = sec + '초 이내는 말랑이, 이번 달 1~3위는 말일 기준 커피 쿠폰이에요.';
+      var list = $('listPrize'); list.replaceChildren();
+      $('msgPrize').textContent = (pS === 'new' ? '발송 전 ' : '발송 완료 ') + j.prizes.length + '명';
+      if (!j.prizes.length) list.appendChild(mk('div', 'empty', pS === 'new' ? '보낼 경품이 없어요.' : '아직 보낸 경품이 없어요.'));
+      j.prizes.forEach(function (p) {
+        var it = mk('div', 'it'), nm = mk('div', 'nm', p.name + ' · ' + Number(p.time).toFixed(1) + '초');
+        nm.appendChild(mk('span', 'tag ' + (Number(p.time) <= sec ? 'g' : 'y'), Number(p.time) <= sec ? '말랑이' : '커피 쿠폰 후보 · 말일 확정'));
+        nm.appendChild(mk('span', 'tag ' + (p.agree_ad ? 'b' : 's'), p.agree_ad ? '광고 동의' : '광고 미동의'));
+        var a = mk('a', 'tel', telFmt(p.phone)); a.href = 'tel:' + p.phone;
+        var acts = mk('div', 'acts');
+        var go = function (x) { return function () { post('/api/admin/quiz/' + p.id, { action: x }).then(function () { refreshAll(); loadQuiz(); }, function (e) { fail('msgPrize', e); }); }; };
+        acts.appendChild(pS === 'new' ? btn('발송 완료로', 'pri', go('sent')) : btn('발송 전으로', null, go('new')));
+        acts.appendChild(delBtn(go('delete')));
+        it.append(nm, a, mk('div', 'm', '신청 ' + kst(p.created_at) + (p.sent_at ? ' · 발송 ' + kst(p.sent_at) : '')), acts);
+        list.appendChild(it);
+      });
+      var wn = $('listWin'); wn.replaceChildren();
+      wn.appendChild(rows(j.winners || [], function (w) {
+        var l = mk('b'); var rk = mk('span', 'rk' + (w.rank === 1 ? ' r1' : ''), String(w.rank)); l.append(rk, document.createTextNode((w.month === j.month ? '이번 달 ' : '지난달 ') + w.name + ' · ' + Number(w.time).toFixed(1) + '초'));
+        var right; if (w.phone) { right = mk('a', null, telFmt(w.phone)); right.href = 'tel:' + w.phone; right.style.cssText = 'font-weight:900;color:var(--navy)'; } else right = mk('span', 'tag s', '번호 없음');
+        return [l, right];
+      }, '아직 순위 기록이 없어요.'));
+      var rk = $('listRank'); rk.replaceChildren();
+      rk.appendChild(rows(j.scores || [], function (s) {
+        var i = j.scores.indexOf(s), l = mk('b'); l.append(mk('span', 'rk' + (i === 0 ? ' r1' : ''), String(i + 1)), document.createTextNode(s.name + ' · ' + Number(s.time).toFixed(1) + '초'));
+        var h = btn('숨기기', null, function () { post('/api/admin/quiz-score/' + s.id, { action: 'hide' }).then(loadQuiz, function (e) { fail('msgPrize', e); }); });
+        return [l, h];
+      }, '이번 달 기록이 아직 없어요.'));
+    }, function (e) { fail('msgPrize', e); });
+  }
+  function loadQStat() {
+    var box = $('boxStat'); box.replaceChildren(mk('div', 'msg', '불러오는 중…'));
+    call('/api/admin/quiz-stats?days=' + statDays).then(function (j) {
+      box.replaceChildren(); var t = j.total || {};
+      var kp = mk('div', 'kp');
+      [[t.games || 0, '끝까지 푼 판'], [pct(t.ok || 0, t.answers || 0), '한 번에 정답률'], [t.ms ? (t.ms / 1000).toFixed(1) + '초' : '-', '문제당 평균']].forEach(function (x) { var d = mk('div'); d.append(mk('b', null, String(x[0])), mk('span', null, x[1])); kp.appendChild(d); });
+      box.appendChild(kp);
+      var tb = function (title, list, fmt, empty) { box.appendChild(mk('h3', 'sub', title)); box.appendChild(rows(list || [], function (r) { var v = fmt(r); return [mk('b', null, v[0]), v[1]]; }, empty || '아직 자료가 부족해요 (단어별 3번 이상 나오면 보여요)')); };
+      tb('난이도별 정답률', j.by_level, function (r) { return [LV[r.lv] || '?', pct(r.ok, r.n) + ' · ' + r.n + '문제 · 평균 ' + (r.ms / 1000).toFixed(1) + '초']; }, '아직 기록이 없어요.');
+      tb('가장 많이 틀린 단어', j.hardest, function (r) { return [r.word + ' (' + (LV[r.lv] || '') + ')', pct(r.ok, r.n) + ' · ' + r.n + '번']; });
+      tb('자주 헷갈린 보기 (정답 → 고른 오답)', j.confused, function (r) { return [r.word + ' → ' + r.picked, r.n + '번']; }, '아직 기록이 없어요.');
+      tb('오래 고민한 단어', j.slowest, function (r) { return [r.word + ' (' + (LV[r.lv] || '') + ')', '평균 ' + (r.ms / 1000).toFixed(1) + '초 · ' + r.n + '번']; });
+      tb('날짜별', (j.daily || []).slice().reverse(), function (r) { return [md(r.day), r.games + '판 · 정답률 ' + pct(r.ok, r.n)]; }, '아직 기록이 없어요.');
+    }, function (e) { if (e.message === 'auth') fail('msgPrize', e); else box.replaceChildren(mk('div', 'empty', '불러오지 못했어요.')); });
+  }
+  function loadQStart() {
+    var box = $('boxStart'); box.replaceChildren(mk('div', 'msg', '불러오는 중…'));
+    call('/api/admin/quiz-starts?days=14').then(function (j) {
+      box.replaceChildren();
+      var t = j.daily.filter(function (d) { return d.day === j.today; })[0] || { starts: 0, people: 0, finished: 0 };
+      var kp = mk('div', 'kp');
+      [[t.starts, '오늘 시작'], [t.people, '오늘 시작한 사람'], [t.finished, '오늘 완주']].forEach(function (x) { var d = mk('div'); d.append(mk('b', null, String(x[0])), mk('span', null, x[1])); kp.appendChild(d); });
+      box.append(kp, mk('div', 'msg', '사람 구분은 IP를 되돌릴 수 없게 바꾼 값의 앞 6자리라, 같은 와이파이·학교망이면 한 사람처럼 보일 수 있어요.'));
+      var who = function (r) { return '방문자 ' + r.visitor + (r.names && r.names.length ? ' (' + r.names.join(', ') + ')' : ''); };
+      var hm = function (x) { return kst(x).split(' ')[1]; };
+      box.appendChild(mk('h3', 'sub', '날짜별 (최근 14일)'));
+      box.appendChild(rows(j.daily, function (r) { return [mk('b', null, md(r.day)), '시작 ' + r.starts + '번 · ' + r.people + '명 · 완주 ' + r.finished + '번']; }));
+      box.appendChild(mk('h3', 'sub', '오늘 사람별 시도'));
+      box.appendChild(rows(j.today_people, function (r) { return [mk('b', null, who(r)), r.tries + '번 · ' + hm(r.first_at) + '~' + hm(r.last_at)]; }, '오늘은 아직 없어요.'));
+      box.appendChild(mk('h3', 'sub', '최근 시작'));
+      box.appendChild(rows(j.recent.slice(0, 30), function (r) { return [mk('b', null, who(r)), kst(r.at)]; }));
+    }, function () { box.replaceChildren(mk('div', 'empty', '불러오지 못했어요.')); });
+  }
+  function quizView() { ['prize', 'rank', 'stat', 'start'].forEach(function (v) { $('qv' + v[0].toUpperCase() + v.slice(1)).hidden = v !== qView; }); if (qView === 'stat') loadQStat(); else if (qView === 'start') loadQStart(); else loadQuiz(); }
+  segs('quizView', function (d) { qView = d.v; quizView(); });
+  segs('prize', function (d) { pS = d.s; loadQuiz(); });
+  segs('statDays', function (d) { statDays = Number(d.d); loadQStat(); });
+  var NATIVE = { consult: loadConsult, quiz: quizView, comments: loadComments };
+  function refreshAll() { busy = false; refresh(); }
 
   // ---------- 대시보드 숫자 ----------
   var busy = false;
@@ -294,7 +509,9 @@ h2.sec small{font-weight:500;margin-left:6px}
 
   var start = (location.hash || '').slice(1);
   if (!tok) { lockUp(); }
-  show(['stats', 'consult', 'quiz', 'comments'].indexOf(start) >= 0 && tok ? start : 'dash', false);
+  var first = ['stats', 'consult', 'quiz', 'comments'].indexOf(start) >= 0 && tok ? start : 'dash';
+  show(first, false);
+  if (tok && first !== 'dash') refresh();   // 다른 탭으로 바로 열어도 탭 옆 숫자(배지)는 채움
 })();
 </script>
 </body>
