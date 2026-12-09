@@ -284,7 +284,15 @@ async function route(request, env, url) {
           winners.push({ month: label, rank: i + 1, name: top[i].name, time: top[i].time, phone: pr ? pr.phone : null });
         }
       }
-      return json({ prizes: results, scores, winners, prize_sec: quizPrizeSec(env), month: monthLabel() });
+      // 퀴즈 푼 사람 명단 (이번 달, 최근 푼 순서): 닉네임별 최고 기록·판 수·마지막 시각 + 경품 신청 상태
+      const people = (await env.DB.prepare(
+        "SELECT name, MIN(time) AS best, COUNT(*) AS n, MAX(created_at) AS last FROM quiz_scores WHERE hidden=0 AND created_at >= ? GROUP BY name ORDER BY last DESC LIMIT 50"
+      ).bind(monthStart()).all()).results;
+      const ps = {};
+      for (const r of (await env.DB.prepare("SELECT name, status FROM quiz_prizes WHERE created_at >= ?").bind(monthStart()).all()).results)
+        if (ps[r.name] !== "new") ps[r.name] = r.status;
+      const recent = people.map(r => ({ name: r.name, best: r.best, n: r.n, last: r.last, prize: ps[r.name] || null }));
+      return json({ prizes: results, scores, winners, recent, prize_sec: quizPrizeSec(env), month: monthLabel() });
     }
     const mq = p.match(/^\/api\/admin\/quiz\/(\d+)$/);
     if (m === "POST" && mq) {
