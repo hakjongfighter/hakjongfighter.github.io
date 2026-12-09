@@ -3,7 +3,7 @@
 만드는 파일
   blog/index.html          글 목록 (메인)
   blog/<slug>/index.html   글 상세
-  sitemap.xml              랜딩 + 블로그 글 + 상담 페이지 주소
+  sitemap.xml              랜딩 + 블로그 글 + 퀴즈 + 상담 페이지 주소
   blog/rss.xml             블로그 RSS 피드 (네이버 서치어드바이저·구독 앱용)
   llms.txt                 AI 검색(ChatGPT·Perplexity 등)용 사이트 안내
 
@@ -35,6 +35,7 @@ CONSULT = "/consult/" if BLOG_API else IG
 
 # 카테고리 순서 (글의 category 값은 이 중 하나로 쓰세요)
 LANDING_LASTMOD = "2026-11-23"  # 랜딩페이지(index.html)를 고치면 날짜를 바꿔 주세요
+QUIZ_LASTMOD = "2026-12-03"
 CONSULT_LASTMOD = "2026-11-23"  # 상담 페이지(consult_page.py)를 고치면 날짜를 바꿔 주세요
 RSS_URL = f"{SITE}/blog/rss.xml"
 CATEGORIES = ["진로·과목 선택", "수행평가·세특", "심화탐구", "내신 공부법", "대학·전형 정보", "학부모 가이드", "4컷 만화"]
@@ -472,6 +473,8 @@ def json_str(s):
 def build_sitemap(posts, consult=False):
     today = date.today().isoformat()
     urls = [(f"{SITE}/", LANDING_LASTMOD), (f"{SITE}/blog/", posts[0]["date"].isoformat() if posts else today)]
+    if os.path.exists(os.path.join(ROOT, "quiz", "index.html")):   # 영단어 스피드퀴즈
+        urls.append((f"{SITE}/quiz/", QUIZ_LASTMOD))
     if consult:
         urls.append((f"{SITE}/consult/", CONSULT_LASTMOD))
     urls += [(f"{SITE}/blog/{p['slug']}/", p["date"].isoformat()) for p in posts]
