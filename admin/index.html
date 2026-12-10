@@ -175,7 +175,7 @@ h3.sub{font-size:14px;color:var(--muted);font-weight:800;margin:20px 2px 8px}
   <div class="msg" id="msgConsult"></div><div id="listConsult"></div>
 </div></section>
 <section class="pane scroll" id="p-quiz" hidden><div class="wrap">
-  <div class="head"><div><h2>영단어 퀴즈</h2><p id="quizNote">40초 이내는 말랑이, 이번 달 1~3위는 말일 기준 커피 쿠폰이에요.</p></div></div>
+  <div class="head"><div><h2>영단어 퀴즈</h2><p id="quizNote">끝까지 푼 학생은 모두 말랑이, 이번 달 1~3위는 말일 기준 커피 쿠폰이에요.</p></div></div>
   <div class="seg" data-for="quizView"><button data-v="prize" class="on">경품</button><button data-v="rank">순위·쿠폰</button><button data-v="stat">정답 통계</button><button data-v="start">시작 기록</button></div>
   <div id="qvPrize">
     <div class="seg" data-for="prize"><button data-s="new" class="on">발송 전</button><button data-s="sent">발송 완료</button></div>
@@ -343,7 +343,7 @@ h3.sub{font-size:14px;color:var(--muted);font-weight:800;margin:20px 2px 8px}
       if (!j.prizes.length) list.appendChild(mk('div', 'empty', pS === 'new' ? '보낼 경품이 없어요.' : '아직 보낸 경품이 없어요.'));
       j.prizes.forEach(function (p) {
         var it = mk('div', 'it'), nm = mk('div', 'nm', p.name + ' · ' + Number(p.time).toFixed(1) + '초');
-        nm.appendChild(mk('span', 'tag ' + (Number(p.time) <= sec ? 'g' : 'y'), Number(p.time) <= sec ? '말랑이' : '커피 쿠폰 후보 · 말일 확정'));
+        nm.appendChild(mk('span', 'tag g', '말랑이'));
         nm.appendChild(mk('span', 'tag ' + (p.agree_ad ? 'b' : 's'), p.agree_ad ? '광고 동의' : '광고 미동의'));
         if (p.src) nm.appendChild(mk('span', 'tag y', SRCNAME(p.src) + '로 들어옴'));
         var a = mk('a', 'tel', telFmt(p.phone)); a.href = 'tel:' + p.phone;
@@ -383,7 +383,7 @@ h3.sub{font-size:14px;color:var(--muted);font-weight:800;margin:20px 2px 8px}
       tb('날짜별', (j.daily || []).slice().reverse(), function (r) { return [md(r.day), r.games + '판 · 정답률 ' + pct(r.ok, r.n)]; }, '아직 기록이 없어요.');
     }, function (e) { if (e.message === 'auth') fail('msgPrize', e); else box.replaceChildren(mk('div', 'empty', '불러오지 못했어요.')); });
   }
-  function SRCNAME(s) { return ({ '': '일반 방문', ad: '유료 광고', ig: '인스타', yt: '유튜브' })[s || ''] || s; }
+  function SRCNAME(s) { return ({ '': '일반 방문', ad: '유료 광고', ig: '인스타', yt: '유튜브', parent: '부모님 자랑하기', home: '홈페이지 배너' })[s || ''] || s; }
   function loadQStart() {
     var box = $('boxStart'); box.replaceChildren(mk('div', 'msg', '불러오는 중…'));
     call('/api/admin/quiz-starts?days=14').then(function (j) {
@@ -431,7 +431,7 @@ h3.sub{font-size:14px;color:var(--muted);font-weight:800;margin:20px 2px 8px}
         var nC = r[2].ok ? r[2].v.consults.length : null, nCm = r[3].ok ? r[3].v.comments.length : null, nQ = null, nCoupon = 0;
         if (r[4].ok) {   // 40초 이내 = 말랑이(바로 발송), 40초 넘김 = 이번 달 1~3위 커피 쿠폰 후보(말일에 확정)
           var psec = Number(r[4].v.prize_sec) || 40;
-          nQ = r[4].v.prizes.filter(function (x) { return Number(x.time) <= psec; }).length;
+          nQ = r[4].v.prizes.length;   // 2026-12-10부터 신청자 모두 말랑이
           nCoupon = r[4].v.prizes.length - nQ;
         }
         set('tdQuizSub', nCoupon ? '커피 쿠폰 후보 ' + nCoupon + '명은 말일에 확정' : '');
@@ -483,7 +483,7 @@ h3.sub{font-size:14px;color:var(--muted);font-weight:800;margin:20px 2px 8px}
             var row = mk('div', 'r'); if (i >= SHOW) row.hidden = true;
             var nm = mk('div', 'nm', p.name); nm.appendChild(mk('small', null, when(p.last) + ' · ' + p.n + '판'));
             var sec = Number(r[4].v.prize_sec) || 40;
-            var z = p.prize === 'new' ? (p.best <= sec ? ['new', '말랑이 발송 대기'] : ['new', '커피 쿠폰 후보']) : (PZ[p.prize] || ['no', '신청 안 함']);
+            var z = p.prize === 'new' ? ['new', '말랑이 발송 대기'] : (PZ[p.prize] || ['no', '신청 안 함']);
             row.append(nm, mk('span', 'tm', Number(p.best).toFixed(1) + '초'), mk('span', 'pz ' + z[0], z[1]));
             wbox.appendChild(row);
           });

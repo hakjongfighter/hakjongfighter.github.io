@@ -118,6 +118,10 @@ section[id]{scroll-margin-top:60px}
 
 /* timeline */
 .tl{background:var(--navy);color:#fff}
+.topbar{display:block;background:var(--navy);color:var(--yellow);text-decoration:none;text-align:center;font-weight:700;font-size:14px;line-height:1.3;padding:11px 12px}
+.topbar b{color:#fff}
+.topbar .go{display:inline-block;margin-left:8px;background:var(--yellow);color:var(--navy);border-radius:999px;padding:3px 10px;font-weight:900;font-size:13px}
+@media (max-width:420px){.topbar{font-size:13px;padding:10px 6px;white-space:nowrap}.topbar .lg{display:none}.topbar .go{margin-left:6px;padding:2px 8px;font-size:12px}}
 .tl .wrap{padding-top:96px;padding-bottom:96px;display:flex;flex-direction:column;gap:56px}
 .tl h2{text-align:center;font-size:clamp(30px,4.2vw,52px);line-height:1.3}
 .tl h2 em{font-style:normal;color:var(--yellow)}
@@ -429,6 +433,8 @@ dialog.dm-sheet::backdrop{background:rgba(20,31,72,.55)}
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 
+<!-- 맨 위 한 줄 띠: 영단어 퀴즈 (2026-12-10) -->
+<a class="topbar" href="/quiz/?from=home" onclick="window.hfTrack&&hfTrack('quiz_banner_click',{cta_location:'home_topbar'})">🎁 <b>영단어 <span class="lg">21문제 스피드</span>퀴즈</b> · 끝까지 풀면 모두 말랑이<span class="go">도전<span class="lg">하기</span> →</span></a>
 <header class="hdr">
   <nav class="wrap hdr-top" aria-label="사이트">
     <a class="logo hdr-logo" href="#top"><img src="images/logo.webp" alt="학종파이터 로고" width="40" height="40"><span class="hdr-name"><b>학종파이터</b><small>학생부 1년 설계도</small></span></a>

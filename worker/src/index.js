@@ -183,7 +183,7 @@ async function route(request, env, url) {
       const { r } = await env.DB.prepare(
         "SELECT COUNT(*) AS r FROM (SELECT name, MIN(time) t FROM quiz_scores WHERE hidden=0 AND created_at >= ? GROUP BY name) WHERE t < ? AND name <> ?"
       ).bind(monthStart(), time, name).first();
-      return json({ rank: r + 1, top: await quizTop(env), prize_sec: prizeSec, month: monthLabel(), prize: time <= prizeSec || r + 1 <= 3 });
+      return json({ rank: r + 1, top: await quizTop(env), prize_sec: prizeSec, month: monthLabel(), prize: true });   // 끝까지 푼 모든 학생이 말랑이 신청 가능 (2026-12-10 사용자 결정)
     }
     if (m === "POST" && p === "/api/quiz/start") {
       // 시작 버튼을 누를 때마다 남겨요. IP 주소 자체는 저장하지 않고 되돌릴 수 없게 바꾼 값만 남겨요.
@@ -226,12 +226,7 @@ async function route(request, env, url) {
       if (d.agree_age !== true) throw err(400, "만 14세 이상만 신청할 수 있어요.");
       if (d.agree_prize !== true) throw err(400, "경품 발송을 위한 필수 동의가 필요해요.");
       if (!(time >= QUIZ_MIN_SEC)) throw err(400, "경품 기준 기록이 아니에요.");
-      if (time > prizeSec) {   // 40초를 넘었어도 이번 달 1~3위면 커피 쿠폰 대상이라 신청을 받아요
-        const { r } = await env.DB.prepare(
-          "SELECT COUNT(*) AS r FROM (SELECT name, MIN(time) t FROM quiz_scores WHERE hidden=0 AND created_at >= ? GROUP BY name) WHERE t < ? AND name <> ?"
-        ).bind(monthStart(), time, name).first();
-        if (r + 1 > 3) throw err(400, "경품 기준 기록이 아니에요.");
-      }
+      // 2026-12-10: 40초 기준을 없애고 끝까지 푼 모든 학생의 신청을 받아요 (8초 미만은 위에서 거절, 같은 번호 한 달 1번은 아래에서)
       const ip = await ipHash(request, env);
       // 방금(1시간 안) 같은 곳에서 저장된 같은 기록이 있어야 신청을 받아요
       const ok = await env.DB.prepare("SELECT id FROM quiz_scores WHERE ip_hash=? AND name=? AND time=? AND created_at > ? LIMIT 1")

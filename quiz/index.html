@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://hakjongfighter.com/quiz/">
 <link rel="icon" type="image/png" href="/images/favicon.png">
 <meta property="og:title" content="영단어 21문제, 누가 제일 빠를까? | 학종파이터">
-<meta property="og:description" content="고등 필수 영단어 스피드퀴즈 · 40초 안에 성공하면 말랑이, 1·2·3위는 커피 쿠폰">
+<meta property="og:description" content="고등 필수 영단어 스피드퀴즈 · 끝까지 풀면 모두 말랑이, 매달 1·2·3위는 커피 쿠폰">
 <meta property="og:url" content="https://hakjongfighter.com/quiz/">
 <meta property="og:type" content="website">
 <script defer src="/assets/hf-track.js"></script>
@@ -34,6 +34,12 @@
   .namebox{margin-top:14px;background:#fff7d6;border:2px dashed var(--accent);border-radius:14px;padding:12px}
   .namebox p{margin:0 0 8px;font-weight:800;font-size:15px;text-align:center}
   .namebox .btn{margin-top:8px}
+  .sharebox{margin-top:14px;border-top:1px dashed #e2e6ef;padding-top:14px}
+  .sharebox .btn{display:block;text-align:center;text-decoration:none;font-size:16px;padding:14px 10px;margin-top:8px}
+  .btn.share-parent{background:#fee500;color:#191919}
+  .btn.share-dm{background:linear-gradient(90deg,#f58529,#dd2a7b 55%,#8134af);color:#fff}
+  .share-dm b{color:#fff}
+  .share-dm small{display:block;font-size:12px;font-weight:600;opacity:.9;margin-top:3px}
   .brand span{font-size:12px;opacity:.7}
   .card{background:var(--card);border-radius:20px;padding:22px 18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
   h1{margin:0 0 6px;font-size:26px;line-height:1.25}
@@ -195,7 +201,7 @@
       <button id="go" class="btn yellow">시작하기</button>
       <button id="seeBoard" class="btn ghost">🏆 순위 보기</button>
     </div>
-    <div class="prize-banner" style="margin-top:12px">🎁 <b><span class="prizeSec">40</span>초 안에</b> 성공하면 <b>모두 말랑이</b><br>
+    <div class="prize-banner" style="margin-top:12px">🎁 끝까지 풀면 <b>모두 말랑이</b> · ⏱ <b><span class="prizeSec">40</span>초 컷</b> 도전!<br>
       ☕ 매달 <b>1·2·3위</b>는 <b>커피 쿠폰</b><br>
       <small>경품 발송을 위해 휴대전화번호를 받으며, 광고·홍보 연락은 따로 동의한 분께만 보냅니다.</small></div>
     <p class="keyrule">❌ 틀리면 <b>+3초</b> 벌점, 맞을 때까지 다시 고르기</p>
@@ -283,6 +289,11 @@
 
     <button id="prizeSubmit" class="btn yellow">경품 신청하기</button>
     <div class="msg" id="prizeMsg"></div>
+    <div class="sharebox hidden" id="sharebox">
+      <button id="shareParent" class="btn share-parent">👨‍👩‍👧 부모님께 내 기록 자랑하기</button>
+      <a id="dmBtn" class="btn share-dm" href="https://ig.me/m/hakjong_fighter" target="_blank" rel="noopener">📩 인스타 DM으로 <b>'퀴즈'</b> 보내기<small>다음 퀴즈 소식을 가장 먼저 알려 드려요</small></a>
+      <div class="msg" id="shareMsg"></div>
+    </div>
     <div class="detail" style="font-size:12px;color:var(--muted);margin-top:8px">개인정보 처리자: 강남에듀플랜(학종파이터) · 문의·동의 철회: <a href="tel:024594945">02-459-4945</a> · <a href="/privacy/" target="_blank">개인정보처리방침</a></div>
   </section>
 
@@ -350,7 +361,7 @@ function elapsed(){ return (performance.now()-startT)/1000 + penalty; }
 
 function startGame(){
   // 닉네임 없이 바로 시작해요. 전에 쓴 닉네임이 있으면 그걸로 기록하고, 없으면 결과 화면에서 받아요.
-  try{ nick = localStorage.getItem("hf_nick")||""; }catch(e){ nick=""; }
+  nick = "";   // 이름은 결과 화면에서 받아요 (전에 쓴 이름은 칸에 미리 넣어 둬서 한 번만 누르면 돼요)
   qs = makeQuestions(); log=[];
   if(SCORE_API) try{ fetch(SCORE_API+"/api/quiz/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({src:SRC}),keepalive:true}).catch(()=>{}); }catch(e){}
   qi=0; penalty=0; wrongTotal=0; firstTry=0; missed=new Set();
@@ -505,6 +516,8 @@ async function finish(){
   if(!nick){
     $("rRank").textContent = "이름을 올리면 이번 달 순위가 나와요";
     anna("annaResult","cheer", wrongTotal===0 ? "No mistakes! Nice!" : "Good job! Add your name!");
+    try{ const s=localStorage.getItem("hf_nick"); if(s) $("nick").value=s; }catch(e){}
+    $("saveName").textContent = $("nick").value ? "이 이름으로 순위에 올리기" : "순위에 올리기";
     $("nameBox").classList.remove("hidden");
     setTimeout(()=>{ try{ $("nameBox").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} }, 400);   // 이름 칸이 화면 아래에 있으면 보이게
     renderBoard();
@@ -516,9 +529,9 @@ async function afterSave(t){
   $("rRank").textContent="순위 계산 중…";
   const rank = await saveScore({name:nick, time:t});
   const top3 = rank && rank <= 3, fast = t <= PRIZE_SEC;
-  if(fast || top3){
-    show("result","prize","board"); $("prizeMsg").textContent=""; $("prizeSubmit").disabled=false;
-    $("prizeTitle").textContent = fast && top3 ? "🎁 말랑이 + ☕ 커피 쿠폰 대상이에요!" : top3 ? "☕ 3위 안! 커피 쿠폰 대상이에요!" : "🎁 말랑이 당첨 기록이에요!";
+  {   // 끝까지 푼 모든 학생에게 경품 신청 칸을 열어요
+    show("result","prize","board"); $("prizeMsg").textContent=""; $("prizeSubmit").disabled=false; $("sharebox").classList.add("hidden");
+    $("prizeTitle").textContent = top3 ? "🎁 말랑이 + ☕ 커피 쿠폰 후보예요!" : "🎁 끝까지 풀었으니 말랑이를 보내 드려요!";
   }
   if(t <= PRIZE_SEC) anna("annaResult","heart", top3 ? "Amazing! Top 3 and a squishy!" : "Amazing! A squishy for you!","ok");
   else if(rank && rank<=3) anna("annaResult","sparkle","Wow, top 3! Great job!","ok");
@@ -602,7 +615,8 @@ $("prizeSubmit").onclick = async ()=>{
     const r=await fetch(SCORE_API+"/api/quiz/prize",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({name:nick,time:lastTime,phone,agree_prize:true,agree_age:true,agree_ad:$("cAd").checked,src:SRC})});
     const j=await r.json();
-    if(j.ok){ msg.style.color="var(--ok)"; msg.textContent = j.duplicate ? "이미 신청된 번호예요. 경품은 번호당 1번만 드려요." : "신청 완료! 경품 발송 때 연락드릴게요 🎉"; $("phone").value=""; }
+    if(j.ok){ msg.style.color="var(--ok)"; msg.textContent = j.duplicate ? "이미 신청된 번호예요. 경품은 번호당 1번만 드려요." : "신청 완료! 경품 발송 때 연락드릴게요 🎉"; $("phone").value="";
+      $("sharebox").classList.remove("hidden"); setTimeout(()=>{ try{ $("sharebox").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} }, 300); }
     else { msg.style.color="var(--bad)"; msg.textContent = j.error || "신청에 실패했어요. 다시 시도해 주세요."; $("prizeSubmit").disabled=false; }
   }catch(e){ msg.style.color="var(--bad)"; msg.textContent="신청에 실패했어요. 다시 시도해 주세요."; $("prizeSubmit").disabled=false; }
 };
@@ -628,6 +642,17 @@ function saveName(){
   afterSave(lastTime);
 }
 $("saveName").onclick=saveName;
+/* 부모님께 자랑하기: 휴대폰 공유창(카톡 등)으로 기록과 홈페이지 주소를 보내요. 공유창이 없는 앱 안 브라우저에서는 글을 복사해요. */
+$("shareParent").onclick=async()=>{
+  const url = "https://hakjongfighter.com/quiz/?from=parent";
+  const text = "엄마 아빠! 나 영단어 21문제 "+(lastTime||0).toFixed(1)+"초에 "+(wrongTotal===0?"다 맞혔어 😎":"풀었어 😎")+"\n여기서 풀었어 👉 "+url;
+  const msg=$("shareMsg");
+  try{
+    if(navigator.share){ await navigator.share({text}); msg.textContent=""; return; }
+  }catch(e){ if(e && e.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(text); msg.style.color="var(--ok, #16a34a)"; msg.textContent="복사됐어요! 카톡 대화창에 붙여 넣어 보내 주세요 😊"; }
+  catch(e){ msg.style.color="var(--ink)"; msg.textContent=text; }
+};
 $("nick").addEventListener("keydown",e=>{ if(e.key==="Enter") saveName(); });
 function openBoard(){ $("board").classList.add("modal"); $("board").classList.remove("hidden"); $("dim").classList.remove("hidden"); document.body.style.overflow="hidden"; renderBoard(); }
 function closeBoard(){ $("board").classList.remove("modal"); $("board").classList.add("hidden"); $("dim").classList.add("hidden"); document.body.style.overflow=""; }
