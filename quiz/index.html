@@ -29,6 +29,11 @@
   .wrap{width:100%;max-width:440px;padding:20px 16px 32px;display:flex;flex-direction:column;gap:14px}
   .brand{display:flex;align-items:center;justify-content:space-between;color:#fff}
   .brand b{font-size:15px;letter-spacing:.5px}
+  .brand a.home{color:#fff;text-decoration:none;display:flex;align-items:center;gap:4px;padding:6px 10px 6px 0}
+  .brand a.home i{font-style:normal;font-size:11px;font-weight:700;background:rgba(255,255,255,.16);border-radius:99px;padding:2px 8px;margin-left:2px}
+  .namebox{margin-top:14px;background:#fff7d6;border:2px dashed var(--accent);border-radius:14px;padding:12px}
+  .namebox p{margin:0 0 8px;font-weight:800;font-size:15px;text-align:center}
+  .namebox .btn{margin-top:8px}
   .brand span{font-size:12px;opacity:.7}
   .card{background:var(--card);border-radius:20px;padding:22px 18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
   h1{margin:0 0 6px;font-size:26px;line-height:1.25}
@@ -180,21 +185,20 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><b>✏️ 학종파이터</b><span>고등 영단어 스피드퀴즈</span></div>
+  <div class="brand"><a class="home" href="/" aria-label="학종파이터 홈으로">✏️ <b>학종파이터</b> <i>홈 ›</i></a><span>고등 영단어 스피드퀴즈</span></div>
 
   <!-- 시작 화면 -->
   <section id="start" class="card">
     <div class="host in-card start" id="annaStart"><img alt="안나쌤" src="img/anna-hello.webp"><div class="bubble"><small>안나쌤</small>Hi! Ready for a speed quiz?</div></div>
     <h1>영단어 21문제,<br><em>누가 제일 빠를까?</em></h1>
-    <div class="prize-banner">🎁 <b><span class="prizeSec">40</span>초 이내</b>로 성공한 <b>모든 학생</b>에게 스트레스 해소용 귀여운 <b>말랑이</b>를 보내 드려요!<br>
-      ☕ 매달 말일 기준 <b>1·2·3위</b> 학생에게는 <b>커피 쿠폰</b>을 보내 드려요!<br>
-      <small>경품 발송을 위해 휴대전화번호를 받으며, 광고·홍보 연락은 따로 동의한 분께만 보냅니다.</small></div>
-    <p class="keyrule">❌ 틀리면 <b>+3초</b> 벌점, 맞을 때까지 다시 고르기</p>
-    <input id="nick" type="text" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off">
     <div class="btnrow">
       <button id="go" class="btn yellow">시작하기</button>
       <button id="seeBoard" class="btn ghost">🏆 순위 보기</button>
     </div>
+    <div class="prize-banner" style="margin-top:12px">🎁 <b><span class="prizeSec">40</span>초 안에</b> 성공하면 <b>모두 말랑이</b><br>
+      ☕ 매달 <b>1·2·3위</b>는 <b>커피 쿠폰</b><br>
+      <small>경품 발송을 위해 휴대전화번호를 받으며, 광고·홍보 연락은 따로 동의한 분께만 보냅니다.</small></div>
+    <p class="keyrule">❌ 틀리면 <b>+3초</b> 벌점, 맞을 때까지 다시 고르기</p>
     <label class="ttsrow" id="ttsRow"><input type="checkbox" id="ttsOn" checked> 🔊 단어 발음 자동으로 듣기</label>
 
     <div class="details">
@@ -235,6 +239,11 @@
       <div class="stat"><b id="rWrong">0</b><span>오답(+3초)</span></div>
     </div>
     <div class="myrank" id="rRank"></div>
+    <div class="namebox hidden" id="nameBox">
+      <p>🏆 순위에 이름을 올려 보세요!</p>
+      <input id="nick" type="text" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off">
+      <button id="saveName" class="btn yellow">순위에 올리기</button>
+    </div>
     <details class="review" id="reviewBox">
       <summary>틀린 단어 다시 보기</summary>
       <ul id="reviewList"></ul>
@@ -340,9 +349,8 @@ function show(...ids){
 function elapsed(){ return (performance.now()-startT)/1000 + penalty; }
 
 function startGame(){
-  nick = $("nick").value.trim().replace(/\s+/g," ").slice(0,10);
-  if(!nick){ $("nick").focus(); $("nick").classList.add("shake"); setTimeout(()=>$("nick").classList.remove("shake"),300); return; }
-  try{ localStorage.setItem("hf_nick",nick); }catch(e){}
+  // 닉네임 없이 바로 시작해요. 전에 쓴 닉네임이 있으면 그걸로 기록하고, 없으면 결과 화면에서 받아요.
+  try{ nick = localStorage.getItem("hf_nick")||""; }catch(e){ nick=""; }
   qs = makeQuestions(); log=[];
   if(SCORE_API) try{ fetch(SCORE_API+"/api/quiz/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({src:SRC}),keepalive:true}).catch(()=>{}); }catch(e){}
   qi=0; penalty=0; wrongTotal=0; firstTry=0; missed=new Set();
@@ -493,6 +501,19 @@ async function finish(){
   show("result","board");
   $("rRank").textContent="순위 계산 중…";
   sendLog(t);
+  $("nameBox").classList.add("hidden");
+  if(!nick){
+    $("rRank").textContent = "이름을 올리면 이번 달 순위가 나와요";
+    anna("annaResult","cheer", wrongTotal===0 ? "No mistakes! Nice!" : "Good job! Add your name!");
+    $("nameBox").classList.remove("hidden");
+    setTimeout(()=>{ try{ $("nameBox").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} }, 400);   // 이름 칸이 화면 아래에 있으면 보이게
+    renderBoard();
+    return;
+  }
+  await afterSave(t);
+}
+async function afterSave(t){
+  $("rRank").textContent="순위 계산 중…";
   const rank = await saveScore({name:nick, time:t});
   const top3 = rank && rank <= 3, fast = t <= PRIZE_SEC;
   if(fast || top3){
@@ -599,7 +620,15 @@ $("say").onclick=()=>say(qs[qi].w);
 try{ const t=localStorage.getItem("hf_tts"); if(t==="0") $("ttsOn").checked=false; }catch(e){}
 $("ttsOn").onchange=()=>{ try{ localStorage.setItem("hf_tts",$("ttsOn").checked?"1":"0"); }catch(e){} };
 $("go").onclick=startGame;
-$("nick").addEventListener("keydown",e=>{ if(e.key==="Enter") startGame(); });
+function saveName(){
+  const v = $("nick").value.trim().replace(/\s+/g," ").slice(0,10);
+  if(!v){ $("nick").focus(); $("nick").classList.add("shake"); setTimeout(()=>$("nick").classList.remove("shake"),300); return; }
+  nick = v; try{ localStorage.setItem("hf_nick",nick); }catch(e){}
+  $("nameBox").classList.add("hidden");
+  afterSave(lastTime);
+}
+$("saveName").onclick=saveName;
+$("nick").addEventListener("keydown",e=>{ if(e.key==="Enter") saveName(); });
 function openBoard(){ $("board").classList.add("modal"); $("board").classList.remove("hidden"); $("dim").classList.remove("hidden"); document.body.style.overflow="hidden"; renderBoard(); }
 function closeBoard(){ $("board").classList.remove("modal"); $("board").classList.add("hidden"); $("dim").classList.add("hidden"); document.body.style.overflow=""; }
 $("seeBoard").onclick=openBoard;
