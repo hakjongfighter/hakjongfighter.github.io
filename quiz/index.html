@@ -297,6 +297,13 @@
    전체 순위(모든 참가자 공유)를 쓰려면 아래에 Google Apps Script 웹앱 주소를 넣습니다.
    비워 두면 이 기기(브라우저)에 저장된 기록으로 순위를 보여 줍니다. */
 const SCORE_API = "https://hakjongfighter-blog-api.avecvalse.workers.dev";
+// 유입 경로: 주소 끝 ?from=ad (또는 utm_source=…)로 들어오면 이번 방문 동안 기억했다가 시작·기록·경품 신청에 함께 보내요
+const SRC = (function(){
+  let v=""; try{ const q=new URLSearchParams(location.search); v=(q.get("from")||q.get("utm_source")||"").toLowerCase(); }catch(e){}
+  if(!/^[a-z0-9_-]{1,20}$/.test(v)) v="";
+  try{ if(v) sessionStorage.setItem("hf_src",v); else v=sessionStorage.getItem("hf_src")||""; }catch(e){}
+  return v;
+})();
 const PENALTY = 3; // 오답 벌점(초)
 let PRIZE_SEC = 40; // 서버 설정(QUIZ_PRIZE_SEC)을 받아 바뀜
 
@@ -337,7 +344,7 @@ function startGame(){
   if(!nick){ $("nick").focus(); $("nick").classList.add("shake"); setTimeout(()=>$("nick").classList.remove("shake"),300); return; }
   try{ localStorage.setItem("hf_nick",nick); }catch(e){}
   qs = makeQuestions(); log=[];
-  if(SCORE_API) try{ fetch(SCORE_API+"/api/quiz/start",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}",keepalive:true}).catch(()=>{}); }catch(e){}
+  if(SCORE_API) try{ fetch(SCORE_API+"/api/quiz/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({src:SRC}),keepalive:true}).catch(()=>{}); }catch(e){}
   qi=0; penalty=0; wrongTotal=0; firstTry=0; missed=new Set();
   show("game");
   anna("annaGame","present","Let's go! Pick the meaning.");
@@ -508,7 +515,7 @@ const byTime = (a,b)=>a.time-b.time;
 async function saveScore(rec){
   if(SCORE_API){
     try{
-      const r = await fetch(SCORE_API+"/api/quiz/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)});
+      const r = await fetch(SCORE_API+"/api/quiz/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({},rec,{src:SRC}))});
       const j = await r.json();
       if(j.prize_sec) setPrizeSec(j.prize_sec);
       if(j.rank){ remoteTop = j.top||null; return j.rank; }
@@ -572,7 +579,7 @@ $("prizeSubmit").onclick = async ()=>{
   $("prizeSubmit").disabled=true; msg.style.color="var(--muted)"; msg.textContent="신청 중…";
   try{
     const r=await fetch(SCORE_API+"/api/quiz/prize",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({name:nick,time:lastTime,phone,agree_prize:true,agree_age:true,agree_ad:$("cAd").checked})});
+      body:JSON.stringify({name:nick,time:lastTime,phone,agree_prize:true,agree_age:true,agree_ad:$("cAd").checked,src:SRC})});
     const j=await r.json();
     if(j.ok){ msg.style.color="var(--ok)"; msg.textContent = j.duplicate ? "이미 신청된 번호예요. 경품은 번호당 1번만 드려요." : "신청 완료! 경품 발송 때 연락드릴게요 🎉"; $("phone").value=""; }
     else { msg.style.color="var(--bad)"; msg.textContent = j.error || "신청에 실패했어요. 다시 시도해 주세요."; $("prizeSubmit").disabled=false; }

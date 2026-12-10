@@ -9,7 +9,7 @@
 //   POST /api/t         자체 방문 집계 (assets/hf-track.js가 보냄 · IP 주소는 저장 안 함)
 //   GET  /api/quiz/top                  영단어 스피드퀴즈 1~3위, 경품 기준 시간
 //   POST /api/quiz/score {name,time}    퀴즈 기록 저장 → 내 순위
-//   POST /api/quiz/start                퀴즈 시작 기록 (시각 + IP를 되돌릴 수 없게 바꾼 값)
+//   POST /api/quiz/start {src}          퀴즈 시작 기록 (시각 + IP를 되돌릴 수 없게 바꾼 값 + 유입 경로)
 //   POST /api/quiz/answers {time, answers:[[단어,난이도,한번에맞힘,ms,"오답1|오답2"],…]}  문제별 풀이 기록(익명 통계)
 //   POST /api/quiz/prize {name,time,phone,agree_prize,agree_age,agree_ad}  말랑이 경품 신청
 // 관리자 API (헤더 Authorization: Bearer <방문 현황 비밀번호 STATS_PASSWORD>)
@@ -178,7 +178,7 @@ async function route(request, env, url) {
       const ip = await ipHash(request, env);
       const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM quiz_scores WHERE ip_hash=? AND created_at > ?").bind(ip, now() - 3600).first();
       if (n >= QUIZ_PER_HOUR) throw err(429, "잠시 후 다시 도전해 주세요.");
-      await env.DB.prepare("INSERT INTO quiz_scores (name, time, ip_hash, created_at) VALUES (?,?,?,?)").bind(name, time, ip, now()).run();
+      await env.DB.prepare("INSERT INTO quiz_scores (name, time, ip_hash, created_at, src) VALUES (?,?,?,?,?)").bind(name, time, ip, now(), quizSrc(d.src)).run();
       // 순위: 닉네임마다 가장 좋은 기록 하나로 줄 세움
       const { r } = await env.DB.prepare(
         "SELECT COUNT(*) AS r FROM (SELECT name, MIN(time) t FROM quiz_scores WHERE hidden=0 AND created_at >= ? GROUP BY name) WHERE t < ? AND name <> ?"
@@ -188,8 +188,9 @@ async function route(request, env, url) {
     if (m === "POST" && p === "/api/quiz/start") {
       // 시작 버튼을 누를 때마다 남겨요. IP 주소 자체는 저장하지 않고 되돌릴 수 없게 바꾼 값만 남겨요.
       const ip = await ipHash(request, env), t = now(), day = kstDay(t);
+      let src = ""; try { src = quizSrc((await body(request)).src); } catch (e) {}
       const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM quiz_starts WHERE ip_hash=? AND day=?").bind(ip, day).first();
-      if (n < 500) await env.DB.prepare("INSERT INTO quiz_starts (day, ip_hash, created_at) VALUES (?,?,?)").bind(day, ip, t).run();
+      if (n < 500) await env.DB.prepare("INSERT INTO quiz_starts (day, ip_hash, created_at, src) VALUES (?,?,?,?)").bind(day, ip, t, src).run();
       return json({ ok: true });
     }
     if (m === "POST" && p === "/api/quiz/answers") {
@@ -244,8 +245,8 @@ async function route(request, env, url) {
         return json({ ok: true, duplicate: true });
       }
       await env.DB.prepare(
-        "INSERT INTO quiz_prizes (name, time, phone, agree_ad, status, ip_hash, consent_at, created_at) VALUES (?,?,?,?, 'new', ?, ?, ?)"
-      ).bind(name, time, phone, d.agree_ad === true ? 1 : 0, ip, now(), now()).run();
+        "INSERT INTO quiz_prizes (name, time, phone, agree_ad, status, ip_hash, consent_at, created_at, src) VALUES (?,?,?,?, 'new', ?, ?, ?, ?)"
+      ).bind(name, time, phone, d.agree_ad === true ? 1 : 0, ip, now(), now(), quizSrc(d.src)).run();
       return json({ ok: true });
     }
     return json({ error: "not_found" }, 404);
@@ -267,7 +268,7 @@ async function route(request, env, url) {
       const status = url.searchParams.get("status") || "new";
       if (!["new", "sent"].includes(status)) throw err(400, "bad_status");
       const { results } = await env.DB.prepare(
-        "SELECT id, name, time, phone, agree_ad, status, created_at, sent_at FROM quiz_prizes WHERE status=? ORDER BY time ASC, id ASC LIMIT 500"
+        "SELECT id, name, time, phone, agree_ad, status, created_at, sent_at, src FROM quiz_prizes WHERE status=? ORDER BY time ASC, id ASC LIMIT 500"
       ).bind(status).all();
       const scores = (await env.DB.prepare(
         "SELECT id, name, time, created_at FROM quiz_scores WHERE hidden=0 AND created_at >= ? ORDER BY time ASC LIMIT 30"
@@ -308,19 +309,29 @@ async function route(request, env, url) {
       const days = Math.max(1, Math.min(90, Number(url.searchParams.get("days")) || 14));
       const from = now() - days * 86400, today = kstDay(now());
       const q = (sql, ...b) => env.DB.prepare(sql).bind(...b);
-      const [daily, done, people, recent, names] = await env.DB.batch([
+      const [daily, done, people, recent, names, sStart, sScore, sPrize] = await env.DB.batch([
         q("SELECT day, COUNT(*) starts, COUNT(DISTINCT ip_hash) people FROM quiz_starts WHERE created_at >= ? GROUP BY day ORDER BY day DESC", from),
         q("SELECT day, COUNT(DISTINCT game) finished FROM quiz_answers WHERE created_at >= ? GROUP BY day", from),
         q("SELECT ip_hash, COUNT(*) tries, MIN(created_at) first_at, MAX(created_at) last_at FROM quiz_starts WHERE day=? GROUP BY ip_hash ORDER BY tries DESC LIMIT 50", today),
         q("SELECT ip_hash, created_at FROM quiz_starts ORDER BY id DESC LIMIT 60"),
         q("SELECT ip_hash, name, MIN(time) best, COUNT(*) n FROM quiz_scores WHERE created_at >= ? GROUP BY ip_hash, name", from),
+        // 유입 경로별 (같은 기간): 시작 횟수·사람 수, 끝까지 풀어 기록을 남긴 판 수, 경품 신청 수
+        q("SELECT src, COUNT(*) starts, COUNT(DISTINCT ip_hash) people FROM quiz_starts WHERE created_at >= ? GROUP BY src", from),
+        q("SELECT src, COUNT(*) games FROM quiz_scores WHERE created_at >= ? GROUP BY src", from),
+        q("SELECT src, COUNT(*) prizes FROM quiz_prizes WHERE created_at >= ? GROUP BY src", from),
       ]);
+      const sources = {};
+      const S = k => (sources[k || ""] ||= { src: k || "", starts: 0, people: 0, games: 0, prizes: 0 });
+      for (const r of sStart.results) Object.assign(S(r.src), { starts: r.starts, people: r.people });
+      for (const r of sScore.results) S(r.src).games = r.games;
+      for (const r of sPrize.results) S(r.src).prizes = r.prizes;
       const fin = Object.fromEntries(done.results.map(r => [r.day, r.finished]));
       const nick = {};   // 같은 방문자가 남긴 닉네임 (완주해서 기록을 남긴 경우만)
       for (const r of names.results) (nick[r.ip_hash] ||= []).push(r.name);
       const id = h => h.slice(0, 6);
       return json({
         days, today,
+        sources: Object.values(sources).sort((a, b) => b.starts - a.starts),
         daily: daily.results.map(r => ({ day: r.day, starts: r.starts, people: r.people, finished: fin[r.day] || 0 })),
         today_people: people.results.map(r => ({ visitor: id(r.ip_hash), tries: r.tries, first_at: r.first_at, last_at: r.last_at, names: (nick[r.ip_hash] || []).slice(0, 3) })),
         recent: recent.results.map(r => ({ visitor: id(r.ip_hash), at: r.created_at, names: (nick[r.ip_hash] || []).slice(0, 2) })),
@@ -686,9 +697,15 @@ let quizReady = false;
 async function ensureQuiz(env) {
   if (quizReady) return;
   await env.DB.batch(QUIZ_SQL.map(q => env.DB.prepare(q)));
+  // 유입 경로(src) 칸 추가: 링크 ?from=ad 처럼 들어온 경로를 시작·기록·경품 신청에 함께 남겨요. 이미 있으면 그냥 넘어가요.
+  for (const t of ["quiz_starts", "quiz_scores", "quiz_prizes"]) {
+    try { await env.DB.prepare(`ALTER TABLE ${t} ADD COLUMN src TEXT NOT NULL DEFAULT ''`).run(); } catch (e) { /* duplicate column */ }
+  }
   quizReady = true;
 }
 // 경품 기준 시간(초): Cloudflare 변수 QUIZ_PRIZE_SEC 로 바꿀 수 있어요 (wrangler.toml)
+// 유입 경로: 영문 소문자·숫자·-·_ 20자까지만 받아요 (예: ad, ig, yt). 그 밖의 값은 버려요.
+function quizSrc(v) { v = String(v || "").toLowerCase().trim(); return /^[a-z0-9_-]{1,20}$/.test(v) ? v : ""; }
 function quizPrizeSec(env) { const v = Number(env.QUIZ_PRIZE_SEC); return v > 0 ? v : 40; }
 // 순위는 매달 1일 0시(한국 시간)에 새로 시작해요. 말일 기준 1~3위에게 커피 쿠폰.
 function monthStart(offset = 0) {

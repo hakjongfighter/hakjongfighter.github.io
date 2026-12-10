@@ -345,6 +345,7 @@ h3.sub{font-size:14px;color:var(--muted);font-weight:800;margin:20px 2px 8px}
         var it = mk('div', 'it'), nm = mk('div', 'nm', p.name + ' · ' + Number(p.time).toFixed(1) + '초');
         nm.appendChild(mk('span', 'tag ' + (Number(p.time) <= sec ? 'g' : 'y'), Number(p.time) <= sec ? '말랑이' : '커피 쿠폰 후보 · 말일 확정'));
         nm.appendChild(mk('span', 'tag ' + (p.agree_ad ? 'b' : 's'), p.agree_ad ? '광고 동의' : '광고 미동의'));
+        if (p.src) nm.appendChild(mk('span', 'tag y', SRCNAME(p.src) + '로 들어옴'));
         var a = mk('a', 'tel', telFmt(p.phone)); a.href = 'tel:' + p.phone;
         var acts = mk('div', 'acts');
         var go = function (x) { return function () { post('/api/admin/quiz/' + p.id, { action: x }).then(function () { refreshAll(); loadQuiz(); }, function (e) { fail('msgPrize', e); }); }; };
@@ -382,6 +383,7 @@ h3.sub{font-size:14px;color:var(--muted);font-weight:800;margin:20px 2px 8px}
       tb('날짜별', (j.daily || []).slice().reverse(), function (r) { return [md(r.day), r.games + '판 · 정답률 ' + pct(r.ok, r.n)]; }, '아직 기록이 없어요.');
     }, function (e) { if (e.message === 'auth') fail('msgPrize', e); else box.replaceChildren(mk('div', 'empty', '불러오지 못했어요.')); });
   }
+  function SRCNAME(s) { return ({ '': '일반 방문', ad: '유료 광고', ig: '인스타', yt: '유튜브' })[s || ''] || s; }
   function loadQStart() {
     var box = $('boxStart'); box.replaceChildren(mk('div', 'msg', '불러오는 중…'));
     call('/api/admin/quiz-starts?days=14').then(function (j) {
@@ -389,7 +391,11 @@ h3.sub{font-size:14px;color:var(--muted);font-weight:800;margin:20px 2px 8px}
       var t = j.daily.filter(function (d) { return d.day === j.today; })[0] || { starts: 0, people: 0, finished: 0 };
       var kp = mk('div', 'kp');
       [[t.starts, '오늘 시작'], [t.people, '오늘 시작한 사람'], [t.finished, '오늘 완주']].forEach(function (x) { var d = mk('div'); d.append(mk('b', null, String(x[0])), mk('span', null, x[1])); kp.appendChild(d); });
-      box.append(kp, mk('div', 'msg', '사람 구분은 IP를 되돌릴 수 없게 바꾼 값의 앞 6자리라, 같은 와이파이·학교망이면 한 사람처럼 보일 수 있어요.'));
+      box.append(kp);
+      box.appendChild(mk('h3', 'sub', '유입 경로별 (최근 14일)'));
+      box.appendChild(rows(j.sources || [], function (r) { return [mk('b', null, SRCNAME(r.src)), r.people + '명 시작 · 완주 ' + r.games + '판 · 경품 신청 ' + r.prizes + '명']; }, '아직 기록이 없어요.'));
+      box.appendChild(mk('div', 'msg', '광고에는 hakjongfighter.com/quiz/?from=ad 주소를 넣으면 여기서 따로 세어져요. 이 기능을 넣기 전 기록은 모두 ‘일반 방문’으로 보여요.'));
+      box.append(mk('div', 'msg', '사람 구분은 IP를 되돌릴 수 없게 바꾼 값의 앞 6자리라, 같은 와이파이·학교망이면 한 사람처럼 보일 수 있어요.'));
       var who = function (r) { return '방문자 ' + r.visitor + (r.names && r.names.length ? ' (' + r.names.join(', ') + ')' : ''); };
       var hm = function (x) { return kst(x).split(' ')[1]; };
       box.appendChild(mk('h3', 'sub', '날짜별 (최근 14일)'));
