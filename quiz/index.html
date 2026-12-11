@@ -1,6 +1,24 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script>try{if(localStorage.getItem('hf_internal')==='1'){window.hfInternal=true;window['ga-disable-G-4G2NGCPVXG']=true;}}catch(e){}</script>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){if(w.hfInternal)return;w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-WP2WRX3L');</script>
+<!-- End Google Tag Manager -->
+<!-- Google Analytics (GA4) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4G2NGCPVXG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-4G2NGCPVXG');
+  // 사이트 안 행동 이벤트를 GA4로 보냄
+  window.hfTrack = function (name, params) { gtag('event', name, params || {}); };
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>영단어 스피드퀴즈 | 학종파이터</title>
@@ -190,6 +208,10 @@
 </style>
 </head>
 <body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WP2WRX3L"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
 <div class="wrap">
   <div class="brand"><a class="home" href="/" aria-label="학종파이터 홈으로">✏️ <b>학종파이터</b> <i>홈 ›</i></a><span>고등 영단어 스피드퀴즈</span></div>
 
@@ -359,7 +381,9 @@ function show(...ids){
 }
 function elapsed(){ return (performance.now()-startT)/1000 + penalty; }
 
+function T(n,p){ try{ window.hfTrack && hfTrack(n, Object.assign({src:SRC||'none'}, p||{})); }catch(e){} }
 function startGame(){
+  T('quiz_start');
   // 닉네임 없이 바로 시작해요. 전에 쓴 닉네임이 있으면 그걸로 기록하고, 없으면 결과 화면에서 받아요.
   nick = "";   // 이름은 결과 화면에서 받아요 (전에 쓴 이름은 칸에 미리 넣어 둬서 한 번만 누르면 돼요)
   qs = makeQuestions(); log=[];
@@ -512,6 +536,7 @@ async function finish(){
   show("result","board");
   $("rRank").textContent="순위 계산 중…";
   sendLog(t);
+  T('quiz_complete',{time_sec:Math.round(t), wrong:wrongTotal});
   $("nameBox").classList.add("hidden");
   if(!nick){
     $("rRank").textContent = "이름을 올리면 이번 달 순위가 나와요";
@@ -615,7 +640,7 @@ $("prizeSubmit").onclick = async ()=>{
     const r=await fetch(SCORE_API+"/api/quiz/prize",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({name:nick,time:lastTime,phone,agree_prize:true,agree_age:true,agree_ad:$("cAd").checked,src:SRC})});
     const j=await r.json();
-    if(j.ok){ msg.style.color="var(--ok)"; msg.textContent = j.duplicate ? "이미 신청된 번호예요. 경품은 번호당 1번만 드려요." : "신청 완료! 경품 발송 때 연락드릴게요 🎉"; $("phone").value="";
+    if(j.ok){ if(!j.duplicate) T('quiz_prize_submit',{agree_ad:$("cAd").checked?'yes':'no'}); msg.style.color="var(--ok)"; msg.textContent = j.duplicate ? "이미 신청된 번호예요. 경품은 번호당 1번만 드려요." : "신청 완료! 경품 발송 때 연락드릴게요 🎉"; $("phone").value="";
       $("sharebox").classList.remove("hidden"); setTimeout(()=>{ try{ $("sharebox").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} }, 300); }
     else { msg.style.color="var(--bad)"; msg.textContent = j.error || "신청에 실패했어요. 다시 시도해 주세요."; $("prizeSubmit").disabled=false; }
   }catch(e){ msg.style.color="var(--bad)"; msg.textContent="신청에 실패했어요. 다시 시도해 주세요."; $("prizeSubmit").disabled=false; }
@@ -638,12 +663,15 @@ function saveName(){
   const v = $("nick").value.trim().replace(/\s+/g," ").slice(0,10);
   if(!v){ $("nick").focus(); $("nick").classList.add("shake"); setTimeout(()=>$("nick").classList.remove("shake"),300); return; }
   nick = v; try{ localStorage.setItem("hf_nick",nick); }catch(e){}
+  T('quiz_name_saved');
   $("nameBox").classList.add("hidden");
   afterSave(lastTime);
 }
 $("saveName").onclick=saveName;
+$("dmBtn").addEventListener("click",()=>T('quiz_dm_click'));
 /* 부모님께 자랑하기: 휴대폰 공유창(카톡 등)으로 기록과 홈페이지 주소를 보내요. 공유창이 없는 앱 안 브라우저에서는 글을 복사해요. */
 $("shareParent").onclick=async()=>{
+  T('quiz_share_parent');
   const url = "https://hakjongfighter.com/quiz/?from=parent";
   const text = "엄마 아빠! 나 영단어 21문제 "+(lastTime||0).toFixed(1)+"초에 "+(wrongTotal===0?"다 맞혔어 😎":"풀었어 😎")+"\n여기서 풀었어 👉 "+url;
   const msg=$("shareMsg");
