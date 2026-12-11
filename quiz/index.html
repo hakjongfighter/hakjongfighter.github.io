@@ -135,6 +135,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   .p1 .block{height:96px;background:var(--accent)}
   .p2 .block{height:72px;background:#d7dde8}
   .p3 .block{height:56px;background:#f3c9a0}
+  .pod .medal{font-size:22px;line-height:1;margin-bottom:2px}
+  .rest{list-style:none;margin:8px 0 4px;padding:0}
+  .rest li{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#f5f7fb;border-radius:12px;margin-top:6px;font-size:14px}
+  .rest .no{font-weight:900;width:18px;text-align:center;color:var(--muted)}
+  .rest .nm{flex:1;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rest .tm{color:var(--muted);font-size:13px}
   .board-title{display:flex;justify-content:space-between;align-items:center}
   /* 첫 화면에서 '순위 보기' → 화면을 덮는 팝업, 오른쪽 위 X로 닫기 */
   .xbtn{display:none}
@@ -235,7 +241,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <ul class="rules">
         <li>⏱ 시작과 동시에 시간이 흘러요</li>
         <li>📚 한 판 = <span class="lv lv1">기본</span> 7 · <span class="lv lv2">중급</span> 7 · <span class="lv lv3">수능</span> 7문제</li>
-        <li>🏆 걸린 시간이 짧은 순서로 1·2·3위 공개</li>
+        <li>🏆 걸린 시간이 짧은 순서로 1~5위 공개</li>
         <li>📊 순위는 <b>매달 1일에 새로 시작</b></li>
       </ul>
       <p class="sound-note" id="soundNote">🔇 인스타그램·카카오톡·네이버 앱 안에서 링크를 열었다면 단어 발음 음성을 들을 수 없어요. 다른 브라우저로 열면 단어 발음도 들을 수 있어요.
@@ -324,6 +330,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <button class="xbtn" id="boardClose" type="button" aria-label="닫기">✕</button>
     <div class="board-title"><h2>🏆 명예의 전당</h2><span class="badge" id="boardMode">전체 순위</span></div>
     <div class="podium" id="podium"></div>
+    <ol class="rest" id="rest"></ol>
     <div class="empty hidden" id="boardEmpty">아직 기록이 없어요. 첫 1위에 도전!</div>
     <p class="board-note">☕ 매달 말일 기준 1·2·3위에게 커피 쿠폰</p>
     <button id="retry" class="btn yellow">다시 도전</button>
@@ -561,7 +568,7 @@ async function afterSave(t){
   if(t <= PRIZE_SEC) anna("annaResult","heart", top3 ? "Amazing! Top 3 and a squishy!" : "Amazing! A squishy for you!","ok");
   else if(rank && rank<=3) anna("annaResult","sparkle","Wow, top 3! Great job!","ok");
   else anna("annaResult","cheer", wrongTotal===0 ? "No mistakes! Try for speed!" : "Good job! One more try?");
-  $("rRank").textContent = rank ? (rank<=3 ? "🎉 "+rank+"위! 명예의 전당에 올랐어요" : "이번 달 "+rank+"위 · 3위 안에 도전해 보세요") : "";
+  $("rRank").textContent = rank ? (rank<=3 ? "🎉 "+rank+"위! 명예의 전당에 올랐어요" : rank<=5 ? "🎉 "+rank+"위! 명예의 전당에 올랐어요 · 3위 안이면 커피 쿠폰" : "이번 달 "+rank+"위 · 5위 안에 도전해 보세요") : "";
   renderBoard();
 }
 
@@ -603,7 +610,7 @@ async function loadTop(){
 }
 
 async function renderBoard(){
-  const pod=$("podium"); pod.innerHTML="";
+  const pod=$("podium"); pod.innerHTML=""; const rest=$("rest"); rest.innerHTML="";
   $("boardEmpty").textContent="순위를 불러오는 중…"; $("boardEmpty").classList.remove("hidden");
   let top = await loadTop();
   if(top===null){ $("boardEmpty").textContent="순위를 불러오지 못했어요. 잠시 후 다시 열어 주세요."; return; }
@@ -612,10 +619,18 @@ async function renderBoard(){
   [1,0,2].forEach(i=>{
     const r=top[i]; if(!r) return;
     const d=document.createElement("div"); d.className="pod p"+(i+1);
+    const m=document.createElement("div"); m.className="medal"; m.textContent=["🥇","🥈","🥉"][i];
     const n=document.createElement("div"); n.className="name"; n.textContent=String(r.name);
     const t=document.createElement("div"); t.className="time"; t.textContent=Number(r.time).toFixed(1)+"초";
     const b=document.createElement("div"); b.className="block"; b.textContent=(i+1);
-    d.append(n,t,b); pod.appendChild(d);
+    d.append(m,n,t,b); pod.appendChild(d);
+  });
+  top.slice(3,5).forEach((r,k)=>{   // 4·5위는 시상대 아래 줄
+    const li=document.createElement("li");
+    const no=document.createElement("span"); no.className="no"; no.textContent=k+4;
+    const nm=document.createElement("span"); nm.className="nm"; nm.textContent=String(r.name);
+    const tm=document.createElement("span"); tm.className="tm"; tm.textContent=Number(r.time).toFixed(1)+"초";
+    li.append(no,nm,tm); rest.appendChild(li);
   });
 }
 

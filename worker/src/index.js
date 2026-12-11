@@ -713,7 +713,7 @@ function monthLabel(offset = 0) {
 }
 async function quizTop(env) {
   const { results } = await env.DB.prepare(
-    "SELECT name, MIN(time) AS time FROM quiz_scores WHERE hidden=0 AND created_at >= ? GROUP BY name ORDER BY time ASC, MIN(id) ASC LIMIT 3"
+    "SELECT name, MIN(time) AS time FROM quiz_scores WHERE hidden=0 AND created_at >= ? GROUP BY name ORDER BY time ASC, MIN(id) ASC LIMIT 5"   // 순위표 5위까지 (커피 쿠폰은 1·2·3위 그대로)
   ).bind(monthStart()).all();
   return results;
 }
