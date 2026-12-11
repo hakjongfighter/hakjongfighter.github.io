@@ -263,7 +263,11 @@ async function route(request, env, url) {
       const status = url.searchParams.get("status") || "new";
       if (!["new", "sent"].includes(status)) throw err(400, "bad_status");
       const { results } = await env.DB.prepare(
-        "SELECT id, name, time, phone, agree_ad, status, created_at, sent_at, src FROM quiz_prizes WHERE status=? ORDER BY time ASC, id ASC LIMIT 500"
+        // best: 신청한 사람(같은 닉네임·같은 접속)의 그달 가장 좋은 기록. 신청 뒤 더 잘 푼 판도 반영
+        "SELECT p.id, p.name, p.time, p.phone, p.agree_ad, p.status, p.created_at, p.sent_at, p.src, " +
+        "COALESCE((SELECT MIN(s.time) FROM quiz_scores s WHERE s.name=p.name AND s.ip_hash=p.ip_hash AND s.hidden=0 " +
+        "AND strftime('%Y%m', s.created_at, 'unixepoch', '+9 hours') = strftime('%Y%m', p.created_at, 'unixepoch', '+9 hours')), p.time) AS best " +
+        "FROM quiz_prizes p WHERE p.status=? ORDER BY best ASC, p.id ASC LIMIT 500"
       ).bind(status).all();
       const scores = (await env.DB.prepare(
         "SELECT id, name, time, created_at FROM quiz_scores WHERE hidden=0 AND created_at >= ? ORDER BY time ASC LIMIT 30"

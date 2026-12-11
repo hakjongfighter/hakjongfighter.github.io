@@ -342,7 +342,7 @@ h3.sub{font-size:14px;color:var(--muted);font-weight:800;margin:20px 2px 8px}
       $('msgPrize').textContent = (pS === 'new' ? '발송 전 ' : '발송 완료 ') + j.prizes.length + '명';
       if (!j.prizes.length) list.appendChild(mk('div', 'empty', pS === 'new' ? '보낼 경품이 없어요.' : '아직 보낸 경품이 없어요.'));
       j.prizes.forEach(function (p) {
-        var it = mk('div', 'it'), nm = mk('div', 'nm', p.name + ' · ' + Number(p.time).toFixed(1) + '초');
+        var it = mk('div', 'it'), nm = mk('div', 'nm', p.name + ' · 최고 ' + Number(p.best != null ? p.best : p.time).toFixed(1) + '초');
         nm.appendChild(mk('span', 'tag g', '말랑이'));
         nm.appendChild(mk('span', 'tag ' + (p.agree_ad ? 'b' : 's'), p.agree_ad ? '광고 동의' : '광고 미동의'));
         if (p.src) nm.appendChild(mk('span', 'tag y', SRCNAME(p.src) + '로 들어옴'));
