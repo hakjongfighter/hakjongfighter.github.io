@@ -55,6 +55,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   .sharebox{margin-top:14px;border-top:1px dashed #e2e6ef;padding-top:14px}
   .sharebox .btn{display:block;text-align:center;text-decoration:none;font-size:16px;padding:14px 10px;margin-top:8px}
   .btn.share-parent{background:#fee500;color:#191919}
+  .kidbox{margin-top:12px;background:#eef4ff;border:2px solid #c7d8ff;border-radius:16px;padding:14px;text-align:center}
+  .kidbox p{margin:0 0 4px;font-weight:800;font-size:16px}
+  .kidbox small{display:block;color:var(--muted);margin-bottom:8px;word-break:keep-all}
+  .kidbox .btn{background:#fee500;color:#191919;margin-top:0}
   .btn.share-dm{background:linear-gradient(90deg,#f58529,#dd2a7b 55%,#8134af);color:#fff}
   .share-dm b{color:#fff}
   .share-dm small{display:block;font-size:12px;font-weight:600;opacity:.9;margin-top:3px}
@@ -228,6 +232,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="btnrow">
       <button id="go" class="btn yellow">시작하기</button>
       <button id="seeBoard" class="btn ghost">🏆 순위 보기</button>
+    </div>
+    <!-- 학부모 대상 광고(?from=pa)로 들어온 분께만 보여요: 아이에게 퀴즈 링크 보내기 -->
+    <div class="kidbox hidden" id="kidBox">
+      <p>👨‍👩‍👧 학부모님, 우리 아이는 몇 초 걸릴까요?</p>
+      <small>카톡으로 보내 주시면 아이가 바로 풀 수 있어요. 직접 풀어 보셔도 좋아요!</small>
+      <button id="shareKid" class="btn">📲 아이에게 퀴즈 보내기</button>
+      <div class="sharemsg" id="kidMsg" style="margin-top:6px;font-size:13px"></div>
     </div>
     <div class="prize-banner" style="margin-top:12px">🎁 끝까지 풀면 <b>모두 말랑이</b> · ⏱ <b><span class="prizeSec">40</span>초 컷</b> 도전!<br>
       ☕ 매달 <b>1·2·3위</b>는 <b>커피 쿠폰</b><br>
@@ -700,6 +711,16 @@ $("nick").addEventListener("keydown",e=>{ if(e.key==="Enter") saveName(); });
 function openBoard(){ $("board").classList.add("modal"); $("board").classList.remove("hidden"); $("dim").classList.remove("hidden"); document.body.style.overflow="hidden"; renderBoard(); }
 function closeBoard(){ $("board").classList.remove("modal"); $("board").classList.add("hidden"); $("dim").classList.add("hidden"); document.body.style.overflow=""; }
 $("seeBoard").onclick=openBoard;
+/* 학부모 광고(?from=pa)로 들어오면 '아이에게 보내기' 칸을 보여 줘요. 아이가 받은 링크는 ?from=kid로 따로 세어요. */
+if(SRC==="pa") $("kidBox").classList.remove("hidden");
+$("shareKid").onclick=async()=>{
+  T('quiz_share_kid');
+  const text = "영단어 21문제, 40초 안에 풀 수 있어? 끝까지 풀면 말랑이도 준대 😆\n👉 https://hakjongfighter.com/quiz/?from=kid";
+  const msg=$("kidMsg");
+  try{ if(navigator.share){ await navigator.share({text}); msg.textContent=""; return; } }catch(e){ if(e && e.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(text); msg.style.color="var(--ok, #16a34a)"; msg.textContent="복사됐어요! 아이와의 카톡 대화창에 붙여 넣어 주세요 😊"; }
+  catch(e){ msg.style.color="var(--ink)"; msg.textContent=text; }
+};
 $("boardClose").onclick=closeBoard;
 $("dim").onclick=closeBoard;
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && $("board").classList.contains("modal")) closeBoard(); });
