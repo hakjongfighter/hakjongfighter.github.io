@@ -20,7 +20,7 @@
 | cheer.png | 주먹 들고 화이팅 | 응원, 시험 기간, 동기부여 | |
 | boxing.png | 권투 자세 | 내신 대비, 도전 | five-grade-report |
 | salute.png | 경례 | 시작, 다짐, 새 학기 | |
-| trophy.png | 트로피 들고 점프 | 합격 후기, 성과 | |
+| trophy.png | 트로피 들고 점프 | 합격 후기, 성과 | not-sent-to-college |
 | diploma.png | 졸업장 두루마리 | 졸업 요건, 고교학점제, 합격 | |
 | backpack.png | 가방 메고 걷기 | 새 학기, 학교생활 | last-semester-plan |
 | meditate.png | 명상 | 멘탈 관리, 시험 전 | |
@@ -42,7 +42,7 @@
 | 26_surprised.png | 깜짝 놀람 | 반전, 몰랐던 사실, 주의 | |
 | 31_wink.png | 윙크 + 엄지척 | 꿀팁, 정리 | |
 | 32_touched_sparkle_eyes.png | 감동해서 반짝이는 눈 | 합격 후기, 감사 | |
-| 34_relief_sigh.png | 안도의 한숨 | 시험 끝, 해결, 안심 | |
+| 34_relief_sigh.png | 안도의 한숨 | 시험 끝, 해결, 안심 | undecided-career |
 | 35_interview_answer.png | 의자에 앉아 답변 | 면접 준비, 면접 질문 | |
 | 36_tie_prep.png | 넥타이 매며 긴장 | 면접 전날, 준비물 | |
 | 37_grading_test.png | 시험지에 동그라미 채점 | 내신 결과, 오답 정리 | grades-in-hakjong |
@@ -51,7 +51,7 @@
 | 40_comfort_pat.png | 풀 죽은 학생 어깨 토닥임 | 위로, 고민 상담 | |
 | 41_laptop_apply.png | 노트북으로 원서 작성 | 원서 접수, 온라인 지원 | |
 | 42_calendar_dday.png | 달력의 D-day를 가리키며 다짐 | 원서 마감, 시험 일정, D-day | susi-result-schedule |
-| 43_record_folder.png | 책(기록)을 펼쳐 봄 | 학생부 읽기, 기록 점검 | |
+| 43_record_folder.png | 책(기록)을 펼쳐 봄 | 학생부 읽기, 기록 점검 | record-three-kinds |
 | 44_magnifier_analysis.png | 돋보기로 문서 분석 | 학생부 분석, 모집요강 읽기 | one-news-many-questions |
 | 45_course_checklist.png | 클립보드 체크리스트 | 과목 선택, 수강 신청 | mech-eng-subjects |
 | 46_writing_report.png | 책상에서 보고서 작성 | 탐구보고서, 세특, 수행평가 | career-link-seteuk |
