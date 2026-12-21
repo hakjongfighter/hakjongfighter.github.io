@@ -7,7 +7,7 @@
 | 파일 | 포즈 | 어울리는 글 | 사용한 글 |
 |---|---|---|---|
 | blueprint.png | 빛나는 설계도를 펼쳐 봄 | 학생부 설계, 로드맵, 1년 계획 | course-request-checklist |
-| books-thumbsup.png | 책 더미 + 엄지척 | 독서, 추천 도서 | |
+| books-thumbsup.png | 책 더미 + 엄지척 | 독서, 추천 도서 | major-reading-list |
 | books-thumbsup-2.png | 책 더미 + 엄지척 (웃는 얼굴) | 독서, 탐구 자료 | research-data-sources |
 | reading-heart.png | 앉아서 하트 책 읽기 | 독서활동, 인문 계열 | |
 | reading-cross.png | 책상다리로 책 읽기 | 독서, 공부법 | unit-keyword-topic |
