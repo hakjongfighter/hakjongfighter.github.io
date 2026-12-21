@@ -74,6 +74,8 @@ def parse_post(path):
         "slug": slug,
         "title": meta["title"],
         "date": date.fromisoformat(meta["date"]),
+        # 같은 날 글이 여러 편이면 올린 시각(time: 13:40)으로 최신 글을 가려요. 없으면 00:00.
+        "time": meta.get("time", "00:00").strip().zfill(5),
         "category": meta["category"],
         "summary": meta.get("summary", ""),
         "thumbnail": meta.get("thumbnail", ""),
@@ -235,16 +237,12 @@ def dm_box(place):
     return f"""<div class="dm"><div class="st">1:1 전문 상담</div>학종 전문 선생님이 지금 학생부를 함께 보고, 과목 선택·수행평가부터 내신 공부 방법, 면접 대비까지 1:1로 상담해 드려요.<br><a href="{CONSULT}" onclick="hfTrack('blog_consult_click',{{place:'{place}'}})">전문 상담 신청 →</a></div>"""
 
 
-FEATURE_TITLE_MAX = 41  # 맨 위 큰 칸에 올릴 글의 제목 길이 상한 (공백 포함)
-
-
 def build_index(posts):
-    # 맨 위는 '제목이 41자(공백 포함) 이하인 글 중 가장 최근 글'. 제목이 길면 맨 위 칸이 너무 길어져서요.
-    # 그런 글이 없으면 가장 최근 글, front matter에 featured: true가 있으면 그 글로 고정.
+    # 맨 위는 항상 가장 최근 글 (운영 규칙: 최신 글이 언제나 첫 번째).
+    # front matter에 featured: true가 있으면 그 글로 고정.
     # 오른쪽 '조회수 높은 글'은 페이지가 열릴 때 /api/popular 조회수 순으로 다시 그려요.
     # (조회수를 못 받으면, 또는 조회수가 같으면 최근 글 순서)
     featured = (next((p for p in posts if p["featured"]), None)
-                or next((p for p in posts if len(p["title"]) <= FEATURE_TITLE_MAX), None)
                 or (posts[0] if posts else None))
     rest = [p for p in posts if p is not featured]
     picks = posts[:3]
@@ -560,7 +558,7 @@ def main():
     dup = {s for s in slugs if slugs.count(s) > 1}
     if dup:
         raise ValueError(f"주소(slug)가 겹치는 글이 있어요: {', '.join(dup)}")
-    posts.sort(key=lambda p: (p["date"], p["slug"]), reverse=True)
+    posts.sort(key=lambda p: (p["date"], p["time"], p["slug"]), reverse=True)  # 최신 글이 항상 첫 번째
     make_webps(posts)
     for p in posts:
         d = os.path.join(BLOG, p["slug"])
