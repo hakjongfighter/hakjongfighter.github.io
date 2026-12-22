@@ -9,7 +9,7 @@
 | blueprint.png | 빛나는 설계도를 펼쳐 봄 | 학생부 설계, 로드맵, 1년 계획 | course-request-checklist |
 | books-thumbsup.png | 책 더미 + 엄지척 | 독서, 추천 도서 | major-reading-list |
 | books-thumbsup-2.png | 책 더미 + 엄지척 (웃는 얼굴) | 독서, 탐구 자료 | research-data-sources |
-| reading-heart.png | 앉아서 하트 책 읽기 | 독서활동, 인문 계열 | |
+| reading-heart.png | 앉아서 하트 책 읽기 | 독서활동, 인문 계열 | biology-subjects |
 | reading-cross.png | 책상다리로 책 읽기 | 독서, 공부법 | unit-keyword-topic |
 | present-book.png | 책 옆에서 설명하는 손짓 | 개념 설명, 기초 안내 | three-lenses |
 | idea.png | 전구를 들고 달림 | 탐구 주제, 아이디어, 질문 | interview-two-types |
@@ -39,7 +39,7 @@
 | 23_back_cape.png | 뒷모습, 망토 (기준 시트) | 떠나는 장면, 마무리, 각오 | |
 | 24_three_quarter.png | 비스듬한 앞모습 (기준 시트) | 캐릭터 소개, 기본 컷 | |
 | 25_big_smile.png | 두 팔 들고 활짝 웃음 | 좋은 소식, 축하 | |
-| 26_surprised.png | 깜짝 놀람 | 반전, 몰랐던 사실, 주의 | |
+| 26_surprised.png | 깜짝 놀람 | 반전, 몰랐던 사실, 주의 | chemistry-subjects |
 | 31_wink.png | 윙크 + 엄지척 | 꿀팁, 정리 | |
 | 32_touched_sparkle_eyes.png | 감동해서 반짝이는 눈 | 합격 후기, 감사 | |
 | 34_relief_sigh.png | 안도의 한숨 | 시험 끝, 해결, 안심 | undecided-career |
@@ -49,7 +49,7 @@
 | 38_report_card_shock.png | 성적표 보고 충격 | 성적 하락, 성적표 읽는 법 | |
 | 39_acceptance_cheer.png | 노트북 합격 화면에 환호 | 합격 발표, 합격 후기 | |
 | 40_comfort_pat.png | 풀 죽은 학생 어깨 토닥임 | 위로, 고민 상담 | |
-| 41_laptop_apply.png | 노트북으로 원서 작성 | 원서 접수, 온라인 지원 | |
+| 41_laptop_apply.png | 노트북으로 원서 작성 | 원서 접수, 온라인 지원 | business-subjects |
 | 42_calendar_dday.png | 달력의 D-day를 가리키며 다짐 | 원서 마감, 시험 일정, D-day | susi-result-schedule |
 | 43_record_folder.png | 책(기록)을 펼쳐 봄 | 학생부 읽기, 기록 점검 | record-three-kinds |
 | 44_magnifier_analysis.png | 돋보기로 문서 분석 | 학생부 분석, 모집요강 읽기 | one-news-many-questions |
