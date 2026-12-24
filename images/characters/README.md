@@ -66,7 +66,7 @@
 | 55_speech_bubble_blank.png | 빈 말풍선 옆 손짓 | 한마디 문구 (말풍선에 글 넣기) | |
 | 56_blank_sign.png | 빈 팻말 들기 | 제목·숫자 강조 (팻말에 글 넣기) | |
 | 57_point_down.png | 아래를 가리킴 | 아래 링크, 더보기, 설명란 안내 | |
-| 58_checklist_check.png | 체크리스트에 체크 | 점검표, 할 일 정리 | |
+| 58_checklist_check.png | 체크리스트에 체크 | 점검표, 할 일 정리 | record-length-2026 |
 | 59_megaphone.png | 확성기로 외침 | 공지, 중요 발표, 새 소식 | |
 | 60_map_guide.png | 지도 들고 길 안내 | 로드맵, 입시 길잡이 | career-change-subjects |
 
