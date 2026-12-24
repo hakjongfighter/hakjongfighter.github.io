@@ -59,10 +59,10 @@
 | 48_encourage_student.png | 학생 어깨에 손 얹고 엄지척 | 응원, 코칭, 상담 후기 | |
 | 49_whiteboard_explain.png | 화이트보드 가리키며 설명 | 개념 설명 (보드에 글 넣기) | |
 | 50_phone_chat.png | 휴대폰 들고 손 흔듦 | 상담 문의, DM, 카톡 안내 | |
-| 51_mic_seminar.png | 마이크 들고 발표 | 설명회, 발표, 라이브 | |
-| 52_wave_hello.png | 손 흔들며 인사 | 첫인사, 채널 소개 | |
+| 51_mic_seminar.png | 마이크 들고 발표 | 설명회, 발표, 라이브 | media-subjects |
+| 52_wave_hello.png | 손 흔들며 인사 | 첫인사, 채널 소개 | pre-high-winter |
 | 53_thumbs_up_cta.png | 엄지척 | 구독·팔로우 요청, 추천 | |
-| 54_listening.png | 귀에 손 대고 듣기 | 질문 받기, 댓글 이벤트 | |
+| 54_listening.png | 귀에 손 대고 듣기 | 질문 받기, 댓글 이벤트 | psychology-subjects |
 | 55_speech_bubble_blank.png | 빈 말풍선 옆 손짓 | 한마디 문구 (말풍선에 글 넣기) | |
 | 56_blank_sign.png | 빈 팻말 들기 | 제목·숫자 강조 (팻말에 글 넣기) | |
 | 57_point_down.png | 아래를 가리킴 | 아래 링크, 더보기, 설명란 안내 | |
