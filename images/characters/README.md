@@ -34,7 +34,7 @@
 
 | 파일 | 포즈 | 어울리는 글 | 사용한 글 |
 |---|---|---|---|
-| 21_front_neutral.png | 정면, 기본 표정 (기준 시트) | 캐릭터 소개, 기본 컷 | |
+| 21_front_neutral.png | 정면, 기본 표정 (기준 시트) | 캐릭터 소개, 기본 컷 | pre-high2-winter |
 | 22_side.png | 옆모습 (기준 시트) | 걸어가는 장면, 전환 컷 | |
 | 23_back_cape.png | 뒷모습, 망토 (기준 시트) | 떠나는 장면, 마무리, 각오 | |
 | 24_three_quarter.png | 비스듬한 앞모습 (기준 시트) | 캐릭터 소개, 기본 컷 | |
@@ -57,7 +57,7 @@
 | 46_writing_report.png | 책상에서 보고서 작성 | 탐구보고서, 세특, 수행평가 | career-link-seteuk |
 | 47_parent_consult.png | 학부모와 상담 | 학부모 안내, 상담 | |
 | 48_encourage_student.png | 학생 어깨에 손 얹고 엄지척 | 응원, 코칭, 상담 후기 | |
-| 49_whiteboard_explain.png | 화이트보드 가리키며 설명 | 개념 설명 (보드에 글 넣기) | |
+| 49_whiteboard_explain.png | 화이트보드 가리키며 설명 | 개념 설명 (보드에 글 넣기) | kyogwa-document-2028 |
 | 50_phone_chat.png | 휴대폰 들고 손 흔듦 | 상담 문의, DM, 카톡 안내 | |
 | 51_mic_seminar.png | 마이크 들고 발표 | 설명회, 발표, 라이브 | media-subjects |
 | 52_wave_hello.png | 손 흔들며 인사 | 첫인사, 채널 소개 | pre-high-winter |
